@@ -1,0 +1,544 @@
+.TOC    "REV750.MIC"
+.TOC    "REVISION 98"
+;       Jeff Peng, J.Heom, Gerard Koeckhoven, Brian Allison, C. E. MCDOWELL
+
+.SET/MICROREV=98.
+.NOBIN
+
+;       This revision history indicates which modules have changed, and a SUMMARY of those changes.
+;       Individual revision histories should be consulted for descriptions of the
+;       changes.  The location of each revision history is available from the table
+;       of contents.
+;
+; REV   EXPLAINATION
+;
+; 98    MM      -       Set flags in MM.GET.WRITE.PTE and MM.GET.PTE for TB parity error recovery
+;       IANDF   -       Modify Machine Check routine (uTRAP address 28:) to recovery TB parity error
+;
+; 97    DEFIN   -       Modify VALIDITY check v024 to verify BUS vs MSRC conflict
+;       INSQTI  -       Fix BUS/PROBE.WR and MSRC/TEMP4 hardware conflict.
+;
+; 96    DEFIN   -       Increase the width of micro-word to 81 bits. Add a PATCH field in bit #80.
+;                       Move VSIZE field into bit #84.
+;       PCALL   -       Fix CALLS  and CALLG with write-protected stack area.
+;       OSR     -       Fix instructions PUSHAQ and MOVAQ which increase PC incorrectly.
+;       MPRCHM  -       Jump to PCS to set microrev in SID register.
+;       MISQUE  -       Fix instruction INSQHI with reserved operand.
+;       DECMAL  -       Location 1312 and 1313 remain unused.
+
+; 95    Replace CCS bread board with PCS.
+
+; 94    Revision numbers 63 thru 93 were not used to allow the changing as
+;       few roms as possible when changing the rev # for the next change.
+;
+;       MM      -       Save flags and then set MM.NOINT when modifying
+;                       an unaligned operand that is crossing a page boundary.
+;                       Flags are then restored.
+;       MISQUE  -       Save MMTEMP3 (which has the faulting address which aborted the
+;                       instruction) in temp6. This prevents MM from destroying the
+;                       information if a tb-miss occurs when unlocking
+;                       the header. MMTEMP3 is then restored.
+;               -       Additional check provided for the case of a software interlock set and checking of
+;                       bits 1 and 2. if not zero, then reserved operand.
+;       DECMAL  -       Set mm.noint prior to and clearing it afterwards when writing
+;                       data that crosses a page boundary in the general purpose
+;                       write routine for the decimal instructions.
+;               -       some routines were merged to gain some ucode locations in row 5 of ccs
+;       FLOAT   -       use the correct temp (temp3) instead of temp1 in FP IRD1
+;                       specifically for FPA
+;       FILLER  -       remove loc FF7 and FFA for MM fix
+;
+; 62
+;       CHARTS -        Change some documentation and add a few charts
+;       INIT   -        Fix the 2 changes made in Rev 24
+;                       REassign locations to get return -19 working
+;                       Change BO.INIT_UBA_MAPS to be a subroutine that is called on
+;                       both cold and warm boots
+;       CONSOL -        Fix B/number to work without specifying the device.
+;       INTLOG -        Remove free location
+;       FLOAT  -        Fix a POLYD problem that causes the VA to be incorrect, when the arg =0,
+;                       and the degree not equal to zero and doing a read with FPD set.
+;                       Recover locations 232 and 233 for use in IANDE.MIC
+;                       Assign permanent addresses to free locations (where possible)
+;       VIELD  -        Force some address.
+;       CONTRL -        Force some addresses
+;       CHAR   -        Swap a couple un-constrained words with INIT.MIC to make a return -19
+;                       work correctly.
+;       DECMAL -        Set_MM.NOINT during the write of CVTPL to avoid problem with
+;                       the Write Crossing Page Boundry routine.
+;       PRLDSV -        Fix PROBE instructions to flush the XB after restoring the PSL to
+;                       avoid erroneous ACVs due to prefetch while PSL had modified current
+;                       mode bits to execute the probe.  Also fix to report no access it
+;                       probe across a page boundary with first page access ok but not valid,
+;                       and second page no access.
+;       IANDE  -        Read modify ACVs go thru read ACV micro trap, and must be
+;                       detected, so just taking a read tbmiss is no good.
+;                       Disable interrupts during logging of machine check.
+;       MM     -        Clear TB to avoid possible conflict between access violation and XB - TB-miss,
+;       CMODE  -        Cause ODD Address traps when the SP is odd in JSR, RTS, MFPx, MTPx and RTI/RTT
+;       UVERFY -        Clean up DSIZE test.
+;       FILLER -        Remove words for CMT061.
+
+; 61    DO EVERYTHING
+; 60    THIS IS AN INTERIM ECO
+;       CMODE   -       Fix ODD address check of operands with RTS,JSR, JMP
+;       INTLOG  -       Recover FREE.00C and FREE.00D, now used in IANDE.
+;       IANDE   -       More on unaligned read bug.  Was causing KSNV because stack flag was left set if tb miss
+;                       routine tried to service an interrupt.
+
+; 59    THIS IS AN INTERIM ECO
+;       CHARTS  -       Documentation change
+;       MM      -       Fix such that the VA will not be off by 4 when reading across
+;                       a page boundry and FPD set and you restart the instruction.
+;       IANDE   -       Reassign FEE  with 3EF
+;                       Fix unaligned read across a page boundary to not clobber VA if a fault is taken with FPD=1
+;                       on the second half of the read.
+;       CHAR    -       Fix SKPC to read longword aligned
+;                       Change word to long when comparing scr len with dest len
+;       DECMAL  -       ASHP:    Change byte to word
+;       CMODE   -       Remove free locations 147c and 147d
+;       UVERFY  -       Remove free locations 173A and 1738
+;       FILLER  -       Put 3EF in filler and remove FEE
+;                       Remove words for CMT059
+
+; 58    THIS IS AN INTERIM ECO
+;       CHAR    -       Fix problem with RO in MATCHC
+;       MM      -       Fix such that the VA will not be off by 8 when writing crossing
+;                       a page boundery and FPD set and you restart the instruction
+;       IANDE   -       Fix when FPD set & access violation & no TB miss i.e. the PTE is in the TB but access is not
+;                       allowed the MDR will not be clobbered.
+;       FILLER  -       Remove two words for fix in char and mm
+
+; 57    THIS IS AN INTERIM ECO
+;       CHAR    -       Optimize MATCHC fix
+;       EDIT    -       Fix EDITPC to get proper data in R5
+;       IANDE   -       Use location 3EE instead of FEE to avoid ROM changes
+;       FILLER  -       Add four words to filler from MATCHC optimization
+;                       SWAP loc FEE with 3EF ,
+
+; 56    THIS IS AN INTERIM ECO
+;       MM      -       Change location 15FC so that the TB gets cleared. This is
+;                       to avoid a conflict between an access violation and a xb-tb miss.
+;       FLOAT   -       Use locations 232 and 233 for a fix in IANDE but leave them in float
+;                       Fix POLYD and POLYF instructions. Change two locations from word to long.
+;       INTLOG  -       Reassign addresses in EDIV routine, and restore micro-address in
+;                       ADWC routine, which was previously swapped to fix EDIV problem.
+;       CMODE   -       JSR:    Make JSR look for reserved operand fault (register mode)
+;                               at beginning of instruction so PC doesn't get changed.
+;                       TSTB:   Change size[word] to size[idep] when register mode pc
+;       FILLER  -       Remove some microwords
+
+; 55    THIS IS AN INTERIM ECO
+;       INTLOG  -       Assign permanent addresses to IL.EDIVC and IL.EDIVC1
+;       PCALL   -       The "CALLS and CALLG" instructions have to read the
+;                       mask as a word instead of a longword.
+;       CHAR    -       Fix MATCHC bug fixed in 18
+;       DECMAL  -       Whenever the src len > dest len and the source string is not
+;                       egual to zero and the first byte after a possible zero
+;                       byte is not an illegal ascii character then a
+;                       reserved operand fault will occur.
+;       IANDE   -       When going to WCS using the "XFC" instruction the PC has to
+;                       be backed up and all flags cleared.
+;                       When going to Compatibility Mode check that the first
+;                       PC in CMODE is not ODD.
+;       CMODE   -       DIV:    Zero is an acceptable "expected-negative" result.
+;                               Fix problem that called it overflow and left result unwritten.
+;                       MUL:    Fix bug mentioned in 17
+;                       ASH:    Left shift should not overflow when result sign = original sign.
+;                               Sign extending Q before the test fixes the problem.
+;       FILLER  -       Delete words for rev 55 changes.
+
+
+; 54    THIS IS AN INTERIM ECO
+;       OSR -           Code around an undocumented hardware conflict that causes
+;                       MDR_0 and IRDX in the same cycle not to work properly,
+;                       causing QUAD and DOUBLE short literals not to work properly
+;                       when they are the last byte on a page and there
+;                       is a TB MISS on the next page.
+;       DECMAL -        Fix illegal # detection in CVTTP
+;                       In CVTPS instruction the Z-bit was not cleared when source length = 1
+
+; 54    MISQUE -        Fix problem in QU.UNLOCK routine to restore registers properly when
+;                       faulted out of an instruction using an auto-increment or auto-decrement
+;                       addressing mode.
+;       CMODE -         ASH: Vbit should be cleared if sign of result is
+;                       the same as sign of original operand.
+;       EDIT -          Fix EDITPC to get proper result in R0, R1
+;       CHAR -          Fix_MATCHC bug if obi length > src length
+;       INTLOG -        Swap a micro-address in ADWC routine to fix a bug in EDIV
+;                       Fix EDIV problem such that largest negative number is acceptable.
+
+; 53    CONSOL -        Fix D P<CR> to not deposit a zero in the PSL.
+;       PRLDSV -        Fix SVPCTX to save the SP in KSP (as well as the PCB) when executed on the kerral stack.
+;       FLOAT -         Fix EMODD to not generate a dirty zero on cases with extreme overflow.
+;       INIT -          Fix invalidating of the TB to not miss the first two locations.
+;       OSR -           Fix OS.BOA.QUAD indexed immediate to return the proper address.
+;       DECMAL -        Fix CVTTP to clear the high nibble of a zero length_destination when a page fault occurs trying
+;                       to write the destination.
+;                       Fix CVTLP to properly set/clear Z if overflow occurs.
+;                       Fix CVTPT and_CVTPS to properly set CC's for destination length = 0.
+;                       Fix CVTTP and CVTSP to take a reserved operand fault for all_illegal bytes that overflow.
+;                       Fix CVTPS and CVTPT to set Z if the srclen > dstlen and dst en is_even.
+;       EDITPC -        Fix REPLACE_SIGN to work if a page fault occurs trying to do the fix up.
+;       IANDE -         Fix machine check code to disable cache on cache parity errors.
+;       MACRO -         New macros for G and H.
+; 52    PCALL -         Fix CALLx to pass the right faulting address on an ACV to memory management.
+;       MM -            Add a label for the fix in PCALL to jump to.
+;       MISQUE -        Fix REMQxI reg dest to properly disable header .ne. addr check
+;       MPRCHM -        Add a BUS/PRB.RD.PTE.K to micro word 0DFA to cure a deadlock problem that
+;                       occurs when running 3 massbuses at the same time
+; 51 ****************** Rev 51 was skipped to save a ROM in an ECO.
+; 50    MISQUE -        Fix interlocked queues to page fault properly.
+; 49    DECMAL -        Fix converts to save/restore the flags when taking an interrupt with FPD set.
+;                       Fix DIVP infinite loop on illegal data bug.
+;       IANDE -         Fix FD opcode decode.
+;                       Remove Q_0 from FX.IE.FD.RET.
+;                       Fix WRT BUS ERR double error halt.  Change halt code to 5.
+;                       Clear FPA traps to avoid erroneous trap.
+;                       Set stack flag on halts to tell console to look at front panel.
+;                       Load PC with SCBB+offset on halt due to vector<1:0>=3.
+;                       Fix disabling of cache on cache machine checks.
+;                       Fix console interrupts to properly clear transmitter interrupts.
+;                       Fix handling of FPA detected faults.
+;                       Fix raising of IPL to 1F on KSNV.
+
+; 49    FLOAT -         Fix POLYD accuracy and dirty zero bugs.
+;                       Put in rom section of G and_H floating.
+;                       Change CRC to clear PSL<C>.
+;                       Change ACBF and ACBD for compatability wiht G and H floating.
+;                       Fix condition codes for CMPD with the FPA.
+;                       Fix size on FPA converts.
+;       GHFLT -         Add G and H floating.
+;       INIT -          Turn off the cache when doing memory test for booting.
+;                       Initialize the UNIBUS in the INIT code.
+;                       Clear TU58 control and status registers in INIT.
+;                       Avoid machine hang clearing TB and CACHE.
+
+; 49    CONSOL -        Attempt restart for halt codes other than 6.
+;                       Fix clearing of halt pending on restart.
+;       INTLOG -        Fix FPA interface bugs.
+;       PCALL -         Fix CALL and RET to do exact probe if approcimate probe gets TNV.
+;       MISQUE -        Make change for doing restarts on HALT.
+;                       Fix interlocked gueues to set MM.NOINT before trying to clear the lock if reserved operand.
+;       MPRCHM -        Fix deposit to IORESET from the console to not take interrupts.
+;                       Change FPA present IPR to use a branch so it will work from the console.
+;                       Avoid machine hang clearing TB and CACHE.
+
+;       OSR -           Fix indexed immediate.
+;                       Change write type immediate operands to properly bump the PC.
+;       MM -            Fix bug in MM.PRB.WRITE.SIZ when address crosses a page boundary.
+;                       Fix MM.PB.PROBE to properly restore MDR.
+;                       Fix MM.GET.WRITE.PTE to restcre VA for TNV fetching process PTE.
+;                       Avoid machine hang loading the TB.
+;       CHAR -          Fix FPD bug in MATCHC.
+;       PRLDSV -        Avoid machine hang clearing the TB.
+
+; 48    Initial release to manufacturing.
+.TOC    "       Comprehensive Revision History"
+;                C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C
+;                M    M    M    M    M    M    M    M    M    M    M    M    M    M    M    M    M    M    M    M
+;                T    T    T    T    T    T    T    T    T    T    T    T    T    T    T    T    T    T    T    T
+;                0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0
+;                4    5    5    5    5    5    5    5    5    5    5    6    6    6    6    6    6    9    9    9
+;                9    0    l    2    3    4    5    6    7    8    9    0    1    2    3    4    5    4    6    7
+
+;CHARTS         016   +    +    +    +    +    +    +    +    +    17   +    +   018   +    +    +   019   +   020
+
+;REGION         010   +    +    +    +    +    +    +    +    +    +    +    +   011   +    +    +    +    +    +
+
+;DEFIN          065   +    +    +    +    +    +    +    +    +    +    +    +    +    +    +    +    +   066  067
+
+;MACRO          055   +    +   056  057   +    +    +    +    +    +   058   +    +    +    +    +    +   059   +
+
+;INIT           022   +    +    +   023   +    +    +    +    +   024   +    +    +    +    +    +  (025)  +    +
+
+;CONSOL         031   +    +    +   032   +    +    +    +    +    +    +    +   033   +    +    +    +    +    +
+
+;INTLOG         021   +    +    +    +   022  023   +   024   +    +   025   +    +    +    +    +  (026)  +    +
+
+;FLOAT          020   +    +    +   021   +    +    +   022   +    +    +    +   023   +    +    +  (026)  +    +
+
+;VIELD           +    +    +    +    +    +    +    +    +    +    +    +    +   007   +    +    +    +    +    +
+
+;CONTRL         017   +    +    +    +    +    +    +    +    +    +    +    +   018   +    +    +    +    +    +
+
+;PCALL          015   +    +   016   +    +   017   +    +    +    +    +    +    +    +    +    +    +   018   +
+
+;MISQUE         027  028   +   029   +   030   +    +    +    +    +    +    +   031   +    +    +   032  033  034
+
+;CHAR           017   +    +    +    +   018  019   +   020  021  022   +    +    +    +    +    +  (023)  +    +
+
+;DECMAL         021   +    +    +   022  023   +   024   +    +   025   +    +   026   +    +    +  (028) 029   +
+
+;EDIT           010    +    +    +   011  012   +    +   013   +    +    +    +    +    +    +    +    +   +    +
+
+;MPRCHM         035   +    +   036   +    +    +    +    +    +    +    +   037   +    +    +    +    +   038   +
+
+;PRLDSv         017   +    +    +   018   +    +    +    +    +    +    +    +   019   +    +    +    +    +    +
+
+;IANDE          037   +    +    +   038   +   039  040   +   041  042   +   043  044   +    +    +    +    +    +
+
+;MM             023   +    +   024   +    +    +   025   +   026  027   +    +   028   +    +    +   029   +    +
+
+;CMODE           +    +    +    +    +   017  018  019   +    +    +    +   020  021   +    +    +    +    +    +
+
+;OSR            028   +    +    +   029  030   +    +    +    +    +    +    +  (031)  +    +    +    +   031   +
+
+;UVERFY          +    +    +    +    +    +    +    +    +    +   008   +   009   +    +    +    +  (010)  +    +
+
+;FILLER         007   +    +    +   008  0O9  010  011  012  013  014   +    +   015   +    +    +   016   +    +
+
+;GHROM          0000                                                                                (00.05)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.TOC    "       CMT048 CONTROL STORE PARTS LIST"
+
+;  +-----+    +----------------------------+
+;  | xxx |    | Module 'E' number Exxx     |
+;  | yyy |    | Micro code revision CMTyyy |        NOTE     *yyy*  IN THE REVISION NUMBER INCICATES NEW PARTS
+;  | zzz |    | Part number 23zzzF1-00     |
+;  +-----+    +----------------------------+
+;
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+;  | 146 | 140 | 134 | 128 | 122 | 116 | 110 | 104 | 098 | 092 | 086 | 080 | 074 | 068 | 0 2 | 056 | 050 | 044 | 038 | 032 |
+;  | 047 | 044 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | O47 | 047 | 044 | 047 | 047 | 047 | 047 |
+;  | 599 | 593 | 587 | 581 | 575 | 569 | 563 | 557 | 551 | 545 | 539 | 533 | 527 | 521 | 515 | 509 | 5O3 | 497 | 491 | 485 |
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+;  | 145 | 139 | 133 | 127 | 121 | 115 | 109 | 103 | 097 | 091 | 085 | 079 | 073 | 067 | 061 | 055 | 049 | 043 | 037 | 031 |
+;  | 47E | 045 | 047 | 047 | 047 | 047 | 047 | O47 | 047 | 047 | 047 | 047 | 047 | 047 | 47E | 044 | 047 | 047 | 047 | 047 |
+;  | 598 | 592 | 586 | 58O | 574 | 568 | 562 | 556 | 550 | 544 | 538 | 532 | 526 | 520 | 514 | 508 | 5O2 | 496 | 49O | 484 |
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+;  | 144 | 138 | 132 | 126 | 120 | 114 | 1O8 | 102 | 096 | O90 | O84 | 078 | 072 | 066 | 060 | 054 | O48 | 042 | 036 | 030 |
+;  | 047 | 047 | 045 | 047 | 047 | 047 | 047 | 047 | 044 | 047 | 047 | 047 | 047 | 047 | 044 | 044 | 46A | 047 | 47E | 47E |
+;  | 597 | 591 | 585 | 579 | 573 | 567 | 561 | 555 | 549 | 543 | 537 | 531 | 525 | 519 | 513 | 507 | 5O1 | 495 | 489 | 483 |
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+;  | 143 | 137 | 131 | 125 | 119 | 113 | 107 | 101 | 095 | O89 | 083 | 077 | 071 | 065 | 059 | 053 | O47 | 041 | O35 | 029 |
+;  | 048 | 048 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 047 | 048 | 048 | O47 | 047 | 044 | 048 | 048 | O48 | 048 |
+;  | 596 | 59O | 584 | 578 | 572 | 566 | 560 | 554 | 548 | 542 | 536 | 666 | 665 | 518 | 512 | 506 | 664 | 494 | 488 | 482 |
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+;  | 142 | 136 | 130 | 124 | 118 | 112 | 106 | 1O0 | 094 | 088 | 082 | 076 | 070 | 064 | 058 | 052 | 046 | 04O | O34 | 028 |
+;  | O44 | 044 | 044 | 044 | 044 | O44 | 044 | 044 | 044 | O44 | O44 | 044 | 044 | 044 | 044 | 044 | 044 | 044 | 044 | 044 |
+;  | 595 | 589 | 583 | 577 | 571 | 565 | 559 | 553 | 547 | 541 | 535 | 529 | 523 | 517 | 511 | 5O5 | 499 | 493 | 487 | 481 |
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+;  | 141 | 135 | 129 | 123 | 117 | 111 | 1O5 | 099 | 093 | O87 | 081 | 075 | O69 | O63 | 057 | 051 | 045 | 039 | 033 | 027 |
+;  | 046 | 044 | 046 | 046 | 046 | 046 | 046 | 046 | 046 | 044 | 046 | 046 | O46 | 046 | 044 | 044 | 044 | 044 | 046 | 047 |
+;  | 594 | 588 | 582 | 576 | 570 | 564 | 558 | 552 | 546 | 540 | 534 | 528 | 522 | 516 | 510 | 504 | 498 | 492 | 486 | 48O |
+;  +-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
+
+
+.CREF                   ;ENABLE CREF FOR FULL ASSEMBLY
+.BIN

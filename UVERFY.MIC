@@ -1,0 +1,410 @@
+.TOC "UVERFY.MIC"
+.TOC "REVISION 10.0"
+;       CHARLIE MCDOWELL
+
+.NOBIN
+
+.TOC "  Revision History"
+
+; REV   EXPLAINATION
+
+; 10    Clean up DSIZE test.
+; 09    Clean up DSIZE test.
+; 08    Remove free locations 173A and 173B
+; 07    Initial release.
+.BIN
+.TOC "  MICRO VERIFY                    : TEST INITIALIZATION"
+
+;*****************************************************************************
+;       The micro verify routines are invoked by doing a PUSH,NEXT/MV.TEST and
+;       upon successful completion a RETURN [+1] is done.
+;
+;       At the start of micro verify, a '%' is typed at the console.  If
+;       all tests run successfully, a second '%' is typed.  If an error is
+;       detected, a single error character (see list below) is typed at the
+;       console and then the CPU is halted in console mode.  When the CPU
+;       halts an error code will be typed in place of the PC (see list below)
+;       and a halt code of /tbs/ which will indicate this halt is due to an
+;       error condition in micro verify.
+;
+;       The following is a list or the test sections and their associated
+;       error codes (for a complete error list see CHARTS):
+;
+;               PC+2(see below) CHAR            TEST NAME
+;               0000000X        @               R-BUS, W-BUS, D-REG TEST
+;               0000003X        (               M-BUS, Q-REG TEST
+;               0000005X        E               SCRATCH PAD TEST
+;               0000006X        F               SCRATCH PAD EXPLICIT ADDR MTEMPS
+;               0000009X        I               SCRATCH PAD FXPLICIT ADDR RTEMPS
+;               000000AX        J               SCRATCH PAD EXPLICIT ADDR IPRS
+;               000000CX        L               SCRATCH PAD EXPLICIT ADDR GPRS
+;               000000CE        L               SCRATCH PAD DUAL PORT ADDRESS
+;               000000FX        O               XB, IR, OSR TEST
+;               0000011X        Q               XB, PC_PC+ISIZE TEST
+;               0000012X        R               DSIZE TEST
+;               0000014X        T               DSIZE TEST
+;               0000018X        X               CACHE PARITY CHECKER
+;               000001BX        [               TB PARITY CHECKER
+;               000001DX        ]               CONTROL STORE PARITY CHECKER
+;               000001FX        ^               CACHE TEST
+; *****NOTE*****
+;       The PC that is typed out on the console is 2 less than the value that
+;       micro verify loads into the PC.  To find the exact point of the error
+;       you should first add 2 to the PC then look in the listing for
+;       PC_ZLIT0[nnn] where nnn is the value of the typed out PC + 2.
+;*****************************************************************************
+.REGION/MV.R1L,MV.R1H/MV.R2L,MV.R2H/MV.R3L,MV.R3H
+162C:   ;*********FORCE ADDRESS*********;
+MV.TEST:
+        ;0------------------------------;
+        PUSH,NEXT/IN.INIT               ; DO INIT BEFORE TESTING
+
+162D:   ;1------------------------------;
+        MEMSCAR_ZLIT24[0E],STEPC_2      ; LOAD ADDRESS OF CMI DISABLE REGISTER
+
+=00     ;00-----------------------------;
+        M[TEMP5]_ZLIT0[0D],DEC STEPC,   ; TYPE <CR><LF>
+        PUSH,NEXT/CN.TYPE.CHAR          ; STEPC MUST BE 1.  RETURNED AS 1 ALSO)
+
+        ;01-----------------------------;
+        M[TEMP5]_ZLIT0[25],             ; TYPE % TO INDICATE START OF TEST.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;10-----------------------------;
+        MEMSCR_-1                       ; DISABLE THE CMI
+=
+        ;-------------------------------;
+        D_RNUM_ZLIT0[0F]                ; PREPARE TO SAVE GPRS
+
+        ;-------------------------------;
+        VA_ZLIT0[13C],                  ;
+        NEXT/MV.SAVE.GPRS.01            ; SAVE THEM IN CACHE 100-13C
+=00
+MV.SAVE.GPRS:
+        ;00-----------------------------;
+        WRITE R[GPR.R],SIZE[LONG],      ;
+        NEXT/MV.FINISH.SETUP            ;
+
+MV.SAVE.GPRS.01:
+        ;01-----------------------------;
+        WRITE R[GPR.R],SIZE[LONG],      ;
+        PUSH,NEXT/MV.STALL.FOR.CACHE    ;
+
+        ;10-----------------------------;
+        VA_M[VA]-ZLIT0[4]               ;
+=
+        ;-------------------------------;
+        D_RNUM_D-ZLIT0[1],              ;
+        WX.NE.0?,NEXT/MV.SAVE.GPRS      ;
+
+MV.FINISH.SETUP:
+        ;-------------------------------;
+        R[TEMP9]_0,MDR_0                ; MDR_0 TO ALLOW CACHE WRITE TO FINISH.
+.TOC "  MICRO VERIFY                    : R-BUS, W-BUS, D REG TEST"
+
+;*****************************************************************************
+;TEST R-BUS, W-BUS, AND D-REG
+;       RTMP8 HOLDS THE ALP TEST VALUE
+;       MTMP8 HOLDS THE BASE VALUE USED TO GENERATE SUPROT TEST VALUES
+;       MTMP9 HOLDS THE SHIFT COUNT USED TO GENERATE SUPROT TEST VALUES
+;               SUPROT TEST VALUE = MTMP8 ROTATED LEFT MTMP9 BITS
+;
+;*****************************************************************************
+
+MV.BUS.TEST:
+        ;-------------------------------; LOAD THE BASE ERROR CODE FOR
+        M[ERRCOD]_ZLIT8[6]              ; BUS TEST ERRORS (6XX)
+
+        ;****************************************
+        ;VERIFY WITH A 1 IN A FIELD OF 0'S
+        ;****************************************
+
+        ; DO INITIALIZATION OF GENERATING A 1 IN BITO FROM
+        ; THE ALP AND THE SUPROT, ALSO INITIALIZE THE LOOP COUNT IN
+        ; THE STEP COUNTER SHOULD ALREADY BE ZERO.
+
+        ;-------------------------------;
+        PL_M[TEMP9]_D_Q_0               ;
+
+        ;-------------------------------; GET ALP TEST VALUE
+        R[TEMP8]_D_D+Q+1                ; DREG=00000001         RTMP8=00000001
+
+        ;-------------------------------; GET SUPROT BASE TEST VALUE
+        M[TEMP8]_ZLIT0[1],              ; MTMP8=00000001
+        NEXT/MV.RWBUS.FLOAT1.10         ; SKIP 1ST PART OF LOOP THE 1ST TIME
+
+        ;****BEGIN LOOP LP1*****. WALK A 1 IN A FIELD OF 0'S FROM BIT0 TO BIT32
+
+=0
+MV.RWBUS.FLOAT1:
+        ;0------------------------------; GET  ALP TEST VALUE
+        R[TEMP8]_D_(D+RB).SL.1 Q<0>_1,  ; DREG=...010...        RTMP8=...010...
+        NEXT/MV.RWBUS.FLOAT1.5          ;
+
+        ;1------------------------------; END OF RWBUS FLOAT1 LOOP
+        PL_M[TEMP9]_D_Q_0,              ; QREG=DREG=00000000    MTMP9=00000000
+        NEXT/MV.MBUS.TEST               ;
+
+MV.RWBUS.FLOAT1.5:
+        ;-------------------------------;  ADD 1 TO THE SHIFT COUNT
+        PL_M[TEMP9]_MB+Q                ; MTMP9=MTMP9+1         PLATCH=MTMP9
+MV.RWBUS.FLOAT1.10:
+        ;-------------------------------;
+        Q_D.XOR.(M[TEMP8].RL.P),        ; COMPARE ALP AND SUPROT TEST VALUES
+        WX.EQ.0?                        ;
+=0
+MV.ERR.605:
+        ;0------------------------------; BAD D-REG OR SUPROT
+        PC_ZLIT0[000],NEXT/MV.ERROR     ;
+
+        ;1------------------------------; COMPARE OK
+        D_Q_D.XOR.R[TEMP8],             ;TEST R&WBUS(RTMP8 WAS WRITTEN VIA WBUS)
+        WX.EQ.0?                        ; QREG=DREG=00000000
+=0
+MV.ERR.606:
+        ;0------------------------------; BAD RBUS OR WBUS
+        PC_ZLIT0[001],NEXT/MV.ERROR     ;
+
+        ;1------------------------------; COMPARE OK    STEPCNTR=STEPCNTR-1
+        DBZ STEPC?,NEXT/MV.RWBUS.FLOAT1 ;
+
+        ;*****END LOOP LP1******;
+.TOC "  MICRO VERIFY                    : M-BUS Q-REG TEST"
+        ;***********************************************************************
+        ;TEST M-BUS AND Q-REG
+        ;       MTMP8 HOLDS THE ALP TEST VALUE
+        ;       MTMP9 HOLDS THE SUPROT TEST VALUE SHIFT COUNT
+        ;       MTMP0 HOLDS THE SUPROT BASE TEST VALUE
+        ;               SUPROT TEST VALUE = MTMPO ROTATED LEFT MTMP9 BITS
+        ;
+        ;***********************************************************************
+
+        ;*****b**********************************
+        ;VERIFY WITH A 1 IN A FIELD OF 0'S
+        ;****************************************
+        ; DO INITIALIZATION OF GENERATING A 1 IN BIT0 FROM
+        ; THE ALP AND THE SUPROT, ALSO INITIALIZE THE LOOP COUNT IN
+        ; THE STEP COUNTER.
+
+MV.MBUS.TEST:
+        ;-------------------------------; GET ALP TEST VALUE
+        M[TEMP8]_D_Q_D+Q+1              ; DREG=00000001         MTMP8=00000001
+
+        ;-------------------------------; GET SUPROT BASE TEST VALUE
+        M[TEMP0]_ZLIT0[1],              ; MTMP0=00000001
+        NEXT/MV.MBUS.FLOAT1.10          ;
+
+        ;****BEGIN LOOP LP3*****; WALK A 1 IN A FIELD OF 0'S FROM BIT0 TO BIT32
+=0
+MV.MBUS.FLOAT1:
+        ;0------------------------------; GET ALP TEST VALUE
+        M[TEMP8]_D_(MB+Q).SL.1 Q<0>_1,  ; DREG=...010...        MTMP8 ...010...
+        NEXT/MV.MBUS.FLOAT1.O5          ;
+
+        ;1------------------------------; END MBUS TEST, BEGIN SP ADDRESS TEST
+        LONLIT_[11111111],              ; INCREMENT FOR ALL 8 NIBBLES
+        NEXT/MV.SP.TEST                 ;
+
+MV.MBUS.FLOAT1.O5:
+        ;-------------------------------;  ADD 1 TO THE SHIFT COUNT
+        PL_R[TEMP9]_RB+Q                ; PLATCH=RTMP9=RTMP9+1
+
+MV.MBUS.FLOAT1.10:
+        ;-------------------------------; GET SUPROT TEST VALUE
+        Q_M[TEMP0].RL.P                 ; QREG=...010...
+        ;-------------------------------; TEST Q-REG
+        D_D.XOR.Q,WX.EQ.0?              ; DREG=00000000
+=0
+MV.ERR.60D:
+        ;0------------------------------; BAD Q-REG
+        PC_ZLIT0[031],NEXT/MV.ERROR     ;
+
+        ;1------------------------------; COMPARE OK
+        D_Q_M[TEMP8].XOR.Q,             ; TEST MBUS
+        WX.EQ.0?                        ; QREG=DREG=00000000
+=0
+MV.ERR.60E:
+        ;0------------------------------; BAD MBUS
+        PC_ZLIT0[033],NEXT/MV.ERROR     ;
+
+        ;1------------------------------; COMPARE OK
+        DBZ STEPC?,NEXT/MV.MBUS.FLOAT1  ;
+        ;*****END LOOP LP3******        ;
+.TOC "  MICRO VERIFY                    : SCRATCH PAD TEST"
+
+;***********************************************************************
+;
+;       Resources       DREG            Hold register number for loading RNUM.
+;                       RNUM            Used for addressing scratch pads.
+;                       STEPC           Used to loop on filling s.p. with ones.
+;                       QREG            Temp used to fill s.p. with ones.
+;                       FLAG1           Set to flag end of s.p. test.
+;
+;       Output          PC              Error code if error exit.
+;
+;       This section does a memory test of the 48 scratch pads that are
+;       driven onto the R-bus (16 RTEMPs, 16 GPRs, and 16 IPRs) and the
+;       16 scratch pads that are driven onto the M-bus (the 8 dual ports are
+;       tested twice).
+;       First all 56 (not 64 since 8 are dual port) scratch pads are zeroed.
+;       Then starting with RTEMPO to RTEMP15(MM.TEMP1) each scratch pad is
+;       checked for zero and then filled with ones, one bit at a time.
+;       This is repeated for GPRO to GPR15(RTEMPGPR), IPR0(KSP) to
+;       IPR15(MM.TEMP4) and MTEMP8 to MTEMP15(SISR).
+;
+;***********************************************************************
+
+MV.SP.TEST:
+        ;-------------------------------; LOAD RNUM TO ZERO ALL 16 SCRATCH
+        D_RNUM_ZLIT0[0F]                ; PADS IN EACH OF THE 4 GROUPS
+=01
+MV.SP.ZERO:
+        ;01-----------------------------;
+        R[TEMP.R]_0,MDR_0,              ; ZERO RTEMPO RTEMP15(MM TEMP1)
+        NEXT/MV.SP.ZERO.GPR             ;
+
+        ;11-----------------------------;
+        STEPC_D_RNUM_ZLIT0[0],          ; INIT RNUM FOR START OF TEST
+        NEXT/MV.SP.TEST.RTEMPS          ;
+
+MV.SP.ZERO.GPR:
+        ;-------------------------------;
+        R[GPR.R]_0                      ; ZERO GPR0 GPR15(RTMPGPR)
+
+        ;-------------------------------;
+        R[IPR.R]_0                      ; ZERO IPR0(KSP)-IPR15(MM.TEMP4)
+
+        ;-------------------------------;
+        CLEAR FLAG1,                    ; CLEAR TO INDICATE BEGINNING OF TEST
+        M[TEMP.R]_R[ZERO]               ; ZERO MTEMP0-MTEMP15(SISR)
+
+        ;-------------------------------;
+        D_RNUM_D-ZLIT0[1],SIZE[LONG],   ; LOOP TO ZERO ALL 16 TEMPS
+        SIGND CMP DEF?,NEXT/MV.SP.ZERO  ;
+=001111
+MV.SP.TEST.RTEMPS:
+        ;001111-------------------------;
+        Q_R[TEMP.R],WX.EQ.0?,           ; CHECK IF RTEMP IS ZERO
+        NEXT/MV.SP.RTEMP.ADR.ERR        ;
+
+MV.SP.TEST.GPRS:
+        ;011111-------------------------;
+        Q_R[GPR.R],WX.EQ.0?,            ; CHECK IF GPR IS ZERO
+        NEXT/MV.SP.GPR.ADR.ERR          ;
+
+MV.SP.TEST.IPRS:
+        ;101111-------------------------;
+        Q_R[IPR.R],WX.EQ.0?,            ; CHECK IF IPR IS ZERO
+        NEXT/MV.SP.IPR.ADR.ERR          ;
+
+        ;111111-------------------------;
+        D_RNUM_D+ZLIT0[8],              ; SKIP DUAL PORTS
+        NEXT/MV.SP.TEST.MTEMPS          ;
+=0
+MV.SP.RTEMP.ADR.ERR:
+        ;0------------------------------; RTEMP WAS NOT ALL ZERO
+        PC_ZLIT0[051],NEXT/MV.ERROR     ; SET ERROR CODE.
+
+        ;1------------------------------;
+        R[TEMP.R]_Q_CONX(1)             ; PREPARE TO FILL RTEMP WITH ONES
+=0
+MV.SP.CHECK.RTEMPS:
+        ;0------------------------------;
+        WB_R[TEMP.R].XOR.Q,WX.EQ.0?,    ; COMPARE RTEMP AND Q
+        NEXT/MV.SP.RTEMP.ERROR          ;
+
+        ;1------------------------------;
+        D_RNUM_D+ZLIT0[1],WB<5-0>?,     ; INCREMENT RTEMP ADDRESS AND CHECK
+        NEXT/MV.SP.TEST.RTEMPS          ; IF DONE WITH RTEMPS
+=0
+MV.SP.RTEMP.ERROR:
+        ;0------------------------------; ERROR FILLING RTEMP WITH ONES
+        PC_ZLIT0[052],NEXT/MV.ERROR     ; SET ERROR CODE AND EXIT.
+
+        ;1------------------------------;
+        R[TEMP.R]_Q_((M[MDR]+Q).SL.1).OR.1, ; SET ANOTHER BIT IN RTEMP
+        DBZ STEPC?,                     ; LOOP UNTIL ALL ONES
+        NEXT/MV.SP.CHECK.RTEMPS         ;
+=0
+MV.SP.GPR.ADR.ERR:
+        ;0------------------------------; GPR NOT ALL ZEROS
+        PC_ZLIT0[054],NEXT/MV.ERROR     ; SET ERROR CODE AND EXIT.
+
+        ;1------------------------------;
+        R[GPR.R]_Q_CONX(1)              ; PREPARE T0 FILL GPR WITH ONES
+=0
+MV.SP.CHECK.GPRS:
+        ;0------------------------------;
+        WB_R[GPR.R].XOR.Q,WX.EQ.0?,     ; COMPARE GPR AND Q
+        NEXT/MV.SP.GPR.ERROR            ;
+
+        ;1------------------------------;
+        D_RNUM_D+ZLIT0[1],WB<5-0>?,     ; INCREMENT GPR ADDRESS AND CHECK
+        NEXT/MV.SP.TEST.RTEMPS          ; IF DONE WITH GPRS
+=0
+MV.SP.GPR.ERROR:
+        ;0------------------------------; ERR0R FILLING GPR WITH 0NES,
+        PC_ZLIT0[057],NEXT/MV.ERROR     ; SET ERROR CODE AND EXIT.
+
+        ;1------------------------------;
+        R[GPR.R]_Q_((M[MDR]+Q).SL.1).OR.1, ; SET ANOTHER BIT IN GPR
+        DBZ STEPC?,                     ; LOOP UNTIL ALL ONES
+        NEXT/MV.SP.CHECK.GPRS           ;
+=0
+MV.SP.IPR.ADR.ERR:
+        ;0------------------------------; IPR NOT ALL ZERO,
+        PC_ZLIT0[058],NEXT/MV.ERROR     ; SET ERROR CODE AND EXIT.
+
+        ;1------------------------------;
+        R[IPR.R]_Q_CONX(1)              ; PREPARE TO FILL IPR WITH ONES
+=0
+MV.SP.CHECK.IPRS:
+        ;0------------------------------;
+        WB_R[IPR.R].XOR.Q,WX.EQ.0?,     ; COMPARE IPR AND Q
+        NEXT/MV.SP.IPR.ERROR            ;
+
+        ;1------------------------------;
+        D_RNUM_D+ZLIT0[1],WB<5-0>?,     ; INCREMENT IPR ADDRESS AND CHECK
+        NEXT/MV.SP.TEST.RTEMPS          ; IF DONE WITH IPRS
+=0
+MV.SP.IPR.ERROR:
+        ;0------------------------------; ERROR FILLING IPR WITH ONES,
+        PC_ZLIT0[05B],NEXT/MV.ERROR     ; SET ERROR CODE AND EXIT.
+
+        ;1------------------------------;
+        R[IPR.R]_Q_((M[MDR]+Q).SL.1).OR.1, ; SET ANOTHER BIT IN IPR
+        DBZ STEPC?,                     ; LOOP UNTIL ALL ONES
+        NEXT/MV.SP.CHECK.IPRS           ;
+=011111
+MV.SP.MTEMP.LOOP:
+        ;011111-------------------------; BEGIN SP FXPLICIT ADDRESS TEST.
+        R[MM.TEMP1]_D_Q_-1,             ; TEST VALUE(8 NIBBLES OF ADDRESS)
+        CLEAR FLAG0,                    ;
+        NEXT/MV.SP.EXPLICIT.ADR         ;
+
+MV.SP.TEST.MTEMPS:
+        ;111111-------------------------;
+        Q_M[TEMP.R],WX.EQ.0?            ; CHECK IF MTEMP IS ZEPO
+
+=0      ;0------------------------------; MTEMP IS NOT ALL ZERO,
+        PC_ZLIT0[05D],NEXT/MV.ERROR     ; SET ERROR CODE AND EXIT.
+
+        ;1------------------------------;
+        M[TEMP.R]_Q_ZLIT0[1]            ; PREPARE TO FILL M; WITH ONES
+=0
+MV.SP.CHECK.MTEMPS:
+        ;0------------------------------;
+        WB_M[TEMP.R].XOR.Q Q_(Q.SL.1).OR.1, ; SHIFT IN ANOTHER ONE
+        WX.EQ.0?,                       ; COMPARE MTEMP AND Q
+        NEXT/MV.SP.MTEMP.ERROR          ;
+
+        ;1------------------------------;
+        D_RNUM_D.ZLIT0[1],WB<5-0>?,     ; INCREMENT MTEMP ADDRESS AND CHECK
+        NEXT/MV.SP.MTEMP.LOOP           ; IF DONE WITH MTEMPS
+=0
+MV.SP.MTEMP.ERROR:
+        ;0------------------------------; ERROR FILLING MTEMP WITH ONES,
+        PC_ZLIT0[05F],NEXT/MV.ERROR     ; SET FRROR CODE AND EXIT.
+
+        ;1------------------------------;
+        M[TEMP.R]_Q,DBZ STEPC?,         ; SET ANOTHER BIT IN MTEMP

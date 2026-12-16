@@ -1,0 +1,1768 @@
+.TOC "CHARTS.MIC"
+.TOC "REVISION 20.0"
+;     Jeff Peng, J.Heom, G.Koeckhoven, C. E. MCDOWELL,  P. R. GUILBAULT
+
+.NOBIN
+.TOC    "       Revision History"
+; 20    Add V025 and V24.25.70 validity-checks to show the hardware conflict
+;        between MSRC/ and BUS/ fields
+; 19    Fill in data for IPR 3F
+; 18    Change some documentation and add a few charts
+; 17    Correct some documentation
+; 16    Add machine check logout and memory control and status registers.
+; 15    Initial release.
+.TOC "  Macro Level Charts              : PSL Chart"
+
+
+
+
+;       +---------------------------------------------------------------+
+;       |                              PSL                              |
+;       +-+-+---+-+-+---+---+-+---------+---------------+-+-+-+-+-------+
+;       |3|3|2 2|2|2|2 2|2 2|2|2 1 1 1 1|1 1 1 1 1 1 0 0|0|0|0|0|0 0 0 0|
+;       |1|0|9 8|7|6|5 4|3 2|1|0 9 8 7 6|5 4 3 2 1 0 9 8|7|6|5|4|3 2 1 0|
+;       +-+-+---+-+-+---+---+-+---------+---------------+-+-+-+-+-------+
+;       |C|T| M |F|I| C | P |M|         |               |D|F|I|T|N|Z|V|C|
+;       |M|P| B |P|S| U | R |B|   IPL   |       MBZ     |V|U|V| | | | | |
+;       | | | Z |D| | R | V |Z|         |               | | | | | | | | |
+;       +-+-+---+-+-+---+---+-+---------+---------------+-+-+-+-+-------+
+;                                       |              PSW              |
+;                                       +-------------------------------+
+;
+;
+;                       BITS           DESCRIPTION
+;
+;                       3:0            Condition Codes
+;
+;                       4              Trace enable
+;
+;                       5              Integer Overflow trap enable
+;
+;                       6              Floating Underflow trap enable
+;
+;                       7              Decimal Overflow trap enable
+;
+;                       15:8           Reserved to Digital, must be zero
+;
+;                       20:16          Interrupt Priority Level
+;
+;                       21             Reserved to Digital, must be zero
+;
+;                       22:23          Previous Mode
+;
+;                       25:24          Current Mode
+;
+;                       26             Interrupt Stack
+;
+;                       27             First Part Done
+;
+;                       29:28          Reserved to Digital, must be zero
+;
+;                       30             Trace Pending
+;
+;                       31             Compatibility M de
+.TOC "  Macro Level Charts              : Internal Processor Registers"
+
+;  +---------------------------------------------------------------------------------------------------------------+
+;  |                                                  COMET IPR'S                                                  |
+;  +--------------+--+-------------------------------------+--------------+--+-------------------------------------+
+;  |              |  |                                     |              |  |                                     |
+;  |              |RW|                                     |              |RW|                                     |
+;  |              |  |                                     |              |  |                                     |
+;  +--------------+--+-------------------------------------+--------------+--+-------------------------------------+
+;  | 00  KSP      |  | KERNEL STACK POINTER                | 20  RXCS     |  | CONSOLE RECEIVE CONTROL/STATUS      |
+;  | 01  ESP      |  | EXECUTIVE STACK POINTER             | 21  RXDB     |RO| CONSOLE RECEIVE DATA BUFFER         |
+;  | 02  SSP      |  | SUPERVISOR STACK POINTER            | 22  TXCS     |  | CONSOLE TRANSMIT CONTROL/STATUS     |
+;  | 03  USP      |  | USER STACK POINTER                  | 23  TXDB     |WO| CONSOLE TRANSMIT DATA BUFFER        |
+;  | 04  ISP      |  | INTERRUPT STACK POINTER             | 24  TBDR     |  | TRANSLATION BUFFER DISABLE REGISTER |
+;  | 05  Reserved |  |                                     | 25  CADR     |  | CACHE DISABLE REGISTER              |
+;  | 06  Reserved |  |                                     | 26  MCESR    |  | MACHINE CHECK ERROR SUMMARY REGISTER|
+;  | 07  Reserved |  |                                     | 27  CAER     |  | CACHE ERROR REGISTER                |
+;  | 08  P0BR     |  | P0 BASE REGISTER                    | 28  ACCS     |RO| ACCELERATOR CONTROL/STATUS REG      |
+;  | 09  POLR     |  | P0 LENGTH REGISTER                  | 29  Reserved |  |                                     |
+;  | 0A  P1BR     |  | P1 BASE REGISTER                    | 2A  Reserved |  |                                     |
+;  | 0B  P1LR     |  | P1 LENGTH REGISTER                  | 2B  Reserved |  |                                     |
+;  | 0C  SBR      |  | SYSTEM BASE REGISTER                | 2C  Reserved |  |                                     |
+;  | 0D  SLR      |  | SYSTEM LENGTH REGISTER              | 2D  Reserved |  |                                     |
+;  | 0E  Reserved |  |                                     | 2E  Reserved |  |                                     |
+;  | 0F  Reserved |  |                                     | 2F  Reserved |  |                                     |
+;  | 10  PLBB     |  | PROCESS CONTROL BLOCK BASE          | 30  Reserved |  |                                     |
+;  | 11  SCBB     |  | SYSTEM CONTROL BLOCK BASE           | 31  Reserved |  |                                     |
+;  | 12  IPL      |  | INTERRUPT PRIORITY LEVEL            | 32  Reserved |  |                                     |
+;  | 13  ASTR     |  | AST LEVEL REGISTER                  | 33  Reserved |  |                                     |
+;  | 14  SIRR     |WO| SOFTWARE INTERRUPT REOUEST REGISTER | 34  Reserved |  |                                     |
+;  | 15  SISR     |  | SOFTWARE INTERRUPT SUMMARY REGISTER | 35  Reserved |  |                                     |
+;  | 16  Reserved |  |                                     | 36  Reserved |  |                                     |
+;  | 17  CMIERR   |RO| CMI ERROR REGISTER                  | 37  IO RESET |WO| INITIALIZE UNIBUS                   |
+;  | 18  ICCS     |  | INTERVAL CLOCK CONTROL/STATUS       | 38  MME      |  | MEMORY MANAGEMENT ENABLE            |
+;  | 19  NICR     |WO| NEXT INTERVAL COUNT REGISTER        | 39  TBIA     |WO| TRANSLATION BUFFER INVALIDATE ALL   |
+;  | 1A  ICR      |RO| INTERVAL COUNT REGISTER             | 3A  TBIS     |WO| TRANSLATION BUFFER INVALIDATE SINGLE|
+;  | 1B  TODR     |  | TIME OF DAY REGISTER                | 3B  TB DATA  |  | TRANSLATION BUFFER DATA             |
+;  | 1C  CSRS     |  | CONSOLE STORAGE RECEIVER STATUS     | 3C  Reserved |  |                                     |
+;  | 1D  CSRD     |RO| CONSOLE STORAGE RECEIVER DATA       | 3D  PMR      |  | PERFORMANCE MONITOR REGISTER        |
+;  | 1E  CSTS     |  | CONSOLE STORAGE TRANSMIT STATUS     | 3E  SID      |RO| SYSTEM IDENTIFICATION               |
+;  | 1F  CSTD     |WO| CONSOLE STORAGE TRANSMIT DATA       | 3F  TBHP     |WO| Probe tb for tb hit                 |
+;  +--------------+--+-------------------------------------+--------------+--+-------------------------------------+
+;
+;                              +---------------------------------------------------------------+
+;                              |                   System Identification                       |
+;                              +---------------+---------------+---------------+---------------+
+;                              |3 3 2 2 2 2 2 2|2 2 2 2 1 1 1 1|1 1 1 1 1 1 0 0|0 0 0 0 0 0 0 0|
+;                              |1 0 9 8 7 6 5 4|3 2 1 0 9 8 7 6|5 4 3 2 1 0 9 8|7 6 5 4 3 2 1 0|
+;                              +---------------+---------------+---------------+---------------+
+;                              |0 0 0 0 0 0 1 0|0 0 0 0 0 0 0 0|  Micro Rev    | Hardware Rev  |
+;                              +---------------+---------------+---------------+---------------+
+.TOC "  Macro Level Charts              : Memory Status & Control Registers"
+
+;                              +---------------------------------------------------------------+
+;                              | CMIERR              CMI ERROR REGISTER               IPR #^X17|
+;                              +---------------------------------------------------------------+
+;                              |3|3|2|2|2|2|2|2|2|2|2|2|1|1|1|1|1|1|1|1|1|1|0|0|0|0|0|0|0|0|0|0|
+;                              |1|0|9|8|7|6|5|4|3|2|1|0|9|8|7|6|5|4|3|2|1|0|9|8|7|6|5|4|3|2|1|0|
+;                              +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+;                              |               | CMIDIS|  SMR  |  RLTO | TBGPR | TBHIT |  BER  |
+;                              +---------------+-------+-------+-------+-------+-------+-------+
+;                                                     | | | | |       | | | | |       | | | | |
+;                              Disable CMI = 1 -------+ | | | |       | | | | |       | | | | |
+;                              Read = 1, Modify = 0 ----+ | | |       | | | | |       | | | | |
+;                              Virtual = 0, Physical = 1 -+ | |       | | | | |       | | | | |
+;                                                   +-------+ |       | | | | |       | | | | |
+;                              Saved CPU_Mode <1:0> |         |       | | | | |       | | | | |
+;                                                   +---------+       | | | | |       | | | | |
+;                                                                     | | | | |       | | | | |
+;                              Read Lock Timeout = 1 -----------------+ | | | |       | | | | |
+;                              TB G1 Tag Parity_Error ------------------+ | | |       | | | | |
+;                              TB G0 Tag Parity Error --------------------+ | |       | | | | |
+;                              TB G1 Data Parity Error ---------------------+ |       | | | | |
+;                              TB G0 Data Parity Error -----------------------+       | | | | |
+;                                                                                     | | | | |
+;                              TB Hit on last reference (G0 or G1) -------------------+ | | | |
+;                              Memory Error (Timeout, error) ---------------------------+ | | |
+;                              Uncorrectable Error ---------------------------------------+ | |
+;                              Lost Error --------------------------------------------------+ |
+;                              Corrected Read Data -------------------------------------------+
+;
+;
+;                              +---------------------------------------------------------------+
+;                              | MCESR      MACHINE CHECK ERROR SUMMARY REGISTER      IPR #^X26|
+;                              +---------------------------------------------------------------+
+;                              |3 3 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0|
+;                              |1 0 9 8 7 6 5 4 3 2 1 0 9 8 7 6 5 4 3 2 1 0 9 8 7 6 5 4 3 2 1 0|
+;                              +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+;                              |                           MBZ                         | | | | |
+;                              +-------------------------------------------------------+-------+
+;                                                                                       | | | |
+;                              BUS ERROR, Refer to Bus Error Register or CMIERR  -------+ | | |
+;                              TB PARITY ERROR, Refer to CMIERR  -------------------------+ | |
+;                              MBZ ---------------------------------------------------------+ |
+;                              XB fetch for ISTRM = 1, Operand Fetch = 0       ---------------+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.TOC "  Macro Level Charts              : Machine Check Logout Stack"
+;                                       MACHINE CHECK EXCEPTION STACK LOGOUT TABLE
+;
+;                         (SP)      LENGTH PARAMETER    00000028                SUMMARY PARAMETER
+;                         (SP)+4    SUMMARY PARAMETER   0000000X
+;                         (SP)+8    VA                  XXXXXXXX                1 = CS Parity Error
+;                         (SP)+C    PC at time of error XXXXXXXX                2 = Memory Error,  Cache Parity,
+;                         (SP)+10   MDR                 XXXXXXXX                    Time Out, or TBUF parity
+;                         (SP)+14   SAVED MODE REG      0000000X                6 = Micro-sequencing error,
+;                         (SP)+18   RLTO                0000000X                    entered filler micro-code
+;                         (SP)+1C   TBGPR               0000000X                7 = Bad IRD
+;                         (SP)+20   CAER                0000000X
+;                         (SP)+24   BER                 0000000X
+;                         (SP)+28   MCESR               0000000X
+;                         (SP)+2C   PC                  XXXXXXXX
+;                         (SP)+30   PSL                 XXXXXXXX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.TOC "  Micro Level Charts              : Description of FPD "
+
+;  When PSL<FPD> is set, there are 4 things that might require the instruction
+;  flow to be interrupted and +he instruction packed up.
+;
+;       1) Memory Fault (ACV or TNV),
+;       2) Reserved Operand Fault,
+;       3) Floating Point Fault (overflow, underflow), or
+;       4) interrupt.
+;
+;  In the first case the memory management flows will branch to the
+;  pack routine at IE.FPD.PACK + FPD0FFSET, and initiate the fault.
+;
+;  In the second case the micro code will branch to IE.OPER.FAULT which
+:  will branch to the pack routine and initiate the fault.
+;
+;  In the third case the micro code will branch to IE.FLxxx.FAULT which
+;  will branch to the pack routine and initiate the fault.
+;
+;  In the fourth case when the micro code decides to allow an interrupt it will
+;  branch to IE.SERV.IP.TS which will branch to the pack routine and initiate
+;  the interrupt (interrupts may be taken by the memory management flows
+;  if a TB miss occurs and the flag MM.NOINT is clear).
+;
+;  The micro code pack routine  loaded at IE.FPD.PACK + FPDOFFSET observe
+;  the foLlowing rules for packing:
+;
+;       1) Wnen packing is complete the pack routine will branch
+;          to IE.PACK.DONE.
+;
+;       2) For faults, DREG is modified by IANDE before going to the
+;          pack routine and must nof be modified by the pack routine.
+;
+;       3) for floating faults and reserved operand faults, FLAG2 is modified
+;          by IANDF before going to the pack routine and must not be modified
+;          by the pack routine.
+;
+;       4) Micro temp FPDOFFSET<16:8> is modified by IAN E before going to the
+;          pack routine and must not be modified by the pack routine
+;          (FPDOFFSET<7:O> will be preserved).
+;
+;       5) In some cases the pack routine may need to return to the instruction
+;          flows before branching to IE.PACK.DONE, if so the address at the
+;          top of the micro stack will have one of two possible values:
+;               a) IF the oack routine was branched to because of a memory
+;                     management fault or because of an interrupt taken from a
+;                     tbmiss routine (MM.NOINT clear)
+;                  THEN the address at the top of the micro stack is the
+;                     address of the micro trapped instruction that caused the
+;                     tb miss.
+;               b) IF the pack routine was reached by any other path
+;                     (ie. NEXT/IE.SERV.IP.TS or NEXT/IE.OPER.FAULT)
+;                  THEN the address at the top of the micro stack is the adoress
+;                     of the last unmatched PUSH in the instruction flows.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.TOC "  Micro Level Charts              : TABLE 1 - ALU & Q Rotate and Shift Functions Part 1"
+
+
+; ALU  Q  |                 ROTATE                       |                       SHIFT                   |
+;         |                                              |                                               |
+;         |     +----------+      +----------+           |           +----------+      +----------+      |
+;  L   L  |  ---|  <-ALU   |<-----|   <-Q    |<--        |        <--|  <-ALU   |<-----|   <-Q    |<--0  |
+;         | |   +----------+      +----------+   |       |           +----------+      +----------+      |
+;         | |                                    |       |                                               |
+;         |  ------------------------------------        |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |              +----------+                    |                    +----------+               |
+;         |           ---|  <-ALU   |<--                 |                 <--|  <-ALU   |<--            |
+;         |          |   +----------+   |                |                    +----------+   |           |
+;  L   R  |          |                  |                |                                   |           |
+;         |          |   +----------+   |                |                    +----------+   |           |
+;         |           -->|    Q->   |---                 |                0-->|    Q->   |---            |
+;         |              +----------+                    |                    +----------+               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |              +----------+                    |                    +----------+               |
+;         |           -->|   ALU->  |---                 |                 -->|   ALU->  |-->            |
+;         |          |   +----------+   |                |                |   +----------+               |
+;  R   L  |          |                  |                |                |                              |
+;         |          |   +----------+   |                |                |   +----------+               |
+;         |           ---    <-Q    |<--                 |                 ---|   <-Q    |<--0           |
+;         |              +----------+                    |                    +----------+               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |                                              |                                               |
+;         |     +----------+      +----------+           |           +----------+      +----------+      |
+;  R   R  |  -->|   ALU->  |----->|    Q->   |---        |       0-->|   ALU->  |----->|    Q->   |-->   |
+;         | |   +----------+      +----------+   |       |           +----------+      +----------+      |
+;         | |                                    |       |                                               |
+;         |  ------------------------------------        |                                               |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.TOC "  Micro Level Charts              : ROM layout map for control store"
+;                                                          +-------+-------+---+
+;                                                          |       |       |   |
+;                                                          |  MUX  |  ALU  |DQ1|
+;                                                          |       |       |   |
+;              +-+-+---+---------+---+---------+-----------+-------+-------+---+-----------+---+
+;              | | |   |         |   |         |           |                   |           | D |
+;              |P|P|   |         |   |         |           |                   |           | T |
+;              |A|A|LIT|  MISC   |SPW|  MSRC   |    ROT    |      ALPCTL       |    BUT    | Y |
+;              |R|R|   |         |   |         |           |                   |           | P |
+;              |2|1|   |         |   |         |           |                   |           | E |
+;              +-+-+---+-------+-+---+-+-------+-------+---+---+-------+-------+-------+---+---+
+;              |7 7 7 7|7 7 7 7|7 7 6 6|6 6 6 6|6 6 6 6|5 5 5 5|5 5 5 5|5 5 4 4|4 4 4 4|4 4 4 4|
+;              |9 8 7 6|5 4 3 2|1 0 9 8|7 6 5 4|3 2 1 0|9 8 7 6|5 4 3 2|1 0 9 8|7 6 5 4|3 2 1 0|
+;  +-----------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+;  | 0000-03FF |  146  |  140  |  134  |  128  |  122  |  116  |  110  |  104  |   98  |   92  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 0400-07FF |  145  |  139  |  133  |  127  |  12I  |  115  |  109  |  103  |   97  |   91  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 0800-0BFF |  144  |  138  |  132  |  126  |  12O  |  114  |  108  |  102  |   96  |   90  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 0C00-0FFF |  143  |  137  |  131  |  125  |  119  |  113  |  107  |  101  |   95  |   89  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 1000-13FF |  142  |  136  |  130  |  124  |  118  |  112  |  106  |  100  |   94  |   88  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 1400-17FF |  141  |  135  |  129  |  123  |  117  |  111  |  105  |   99  |   93  |   87  |
+;  +-----------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+;
+;              +-----------------+
+;              |                 |       * note :
+;              |      LITRL      |       listing is inverted with respect to actual prom pattern
+;              |                 |
+;              +-----------+-+---+-----------+---------+-------+-+-+---------------------------+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.BIN

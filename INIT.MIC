@@ -1,0 +1,720 @@
+.TOC "INIT.MIC"
+.TOC "REVISION 25.0"
+;       C. McDowell, Brian Allison, B. WARD
+
+.NOBIN
+.TOC "  Revision History"
+; REV   EXPLANATION
+; 25    Fix the 2 changes made in Rev 24
+;       REassign locations to get return -19 working
+;       Change BO.INIT_UBA_MAPS to be a subroutine that is called on
+;       both cold and warm boots.
+; 24    Change boot code to init the last 16 unibus addresses as not valid.
+;       Change boot code to make B/number work without specifying the device.
+; 23    29-MAY-1980
+;       Fix INIT code to invalidate 1st two locations in the TB.
+; 22    Turn off the cache when doing memory test for booting.
+;       Initialize the UNIBUS in the INIT code.
+;       Clear TU58 control and status registers in INIT.
+;       Add BUS/PRB.RD.PTE to avoid machine hang clearing TB and CACHE.
+;  21   Initial release.
+.BIN
+.TOC    "       Power Up                        : Power Up"
+
+.REGION/INIT.R1L,INIT.R1H/INIT.R2L,INIT.R2H/INIT.R3L,INIT.R3H
+.CHANGE/INIT=1
+;*****************************************************************************
+;       The hardware forces control to micro location 0 on power-up.
+;       The microcode waits 70ms for machine stabilization and then
+;       procedes when ACLO is deasserted.
+;       The_microcode then tests the front panel switches to determine
+;       how to start up VMS.
+;*****************************************************************************
+0:
+BO.POWER_UP:
+        ;-------------------------------;
+        IO RESET,                       ; DO IO RESET FOR 70MS
+        NOP                             ; FOR RDM
+
+        ;-------------------------------;
+        M[TEMP0]_ZLIT16[8],             ; GET COUNTER FOR 70MS WAIT
+        IO RESET                        ; DO IO RESET FOR 70MS
+
+=0
+BO.70MS_WAIT:
+        ;0------------------------------;
+        M[TEMP0]_MB-ZLIT0[1],           ; DEC COUNTER
+        IO RESET,                       ; DO IO RESET FOR 70MS
+        WX.EQ.0?,NEXT/BO.70MS_WAIT      ;
+
+BO.TEST_ACLO:
+        ;1------------------------------;
+        ACLO FPLOCK?                    ; CHECK ACLO
+=000
+=001    ;001----------------------------; ACLO OK
+        CLEAR FLAG0,                    ; ARGUMENT FOR SUBROUTINE
+        PUSH,NEXT/BO.COLD_START_FLAG    ; GO CLEAR COLD START FLAG
+
+=011    ;011----------------------------;
+        NEXT/BO.TEST_ACLO               ; WAIT FOR AC TO STABALIZE
+
+=100    ;100----------------------------;
+        PUSH,NEXT/MV.TEST               ; DO MICRO VERIFY
+
+        ;101----------------------------;
+        R[R5]_0,                        ; CLEAR BOOT CONTROL FLAGS
+        CLEAR FLAG2,                    ; TELL INIT TO INIT SCBB
+        PUSH,NEXT/IN.INIT               ; DO INIT
+
+        ;110----------------------------;
+        PC_ZLIT0[2],                    ; SO THE CONS0LE WILL PRINT 0 ON HALT
+        FPS1?,NEXT/BO.ACTION_SWITCH     ; CHECK BOOT ACTION SWITCH
+=
+=0000
+=0010   ;0010---------------------------; CLEAR BOOT CONTROL FLAGS
+        R[R5]_0,NEXT/BO.BOOT            ; DO A COLD START
+
+        ;0011---------------------------;
+        M[FPDOFFSET]_ZLIT0[11],         ; SET HALT CODE
+        NEXT/CN.CONSOLE                 ; AND GO TO CONSOLE
+
+BO.ACTION_SWITCH:
+        ;0100---------------------------; RESTART/BOOT
+        R[R12]_M[FPDOFFSET],            ; LOAD HALT CODE INTO AP
+        PUSH,NEXT/BO.FIND_RPB_SUB       ; GO GET RPB
+
+BO.RESTART_HALT:
+        ;0101---------------------------; RESTART/HALT
+        R[R12]_M[FPDOFFSET],            ; LOAD HALT CODE INTO AP
+        PUSH,NEXT/BO.FIND_RPB_SUB       ; GO GET RPB
+
+BO.BOOT:
+        ;0110---------------------------; BOOT
+        WB_RNUM,                        ; TEST FLAG FOR /X COMMAND
+        WB<0>?,NEXT/BO.BOOT1            ; (RUNM BIT 0) 0=NO 1=YES
+
+        ;0111---------------------------; HALT
+        M[FPDOFFSET]_ZLIT0[16],         ; SET HALT CODE
+        NEXT/CN.CONSOLE                 ; AND LET THE USER DECIDE WHAT TO DO
+
+        ;1000---------------------------;
+        WB_M[MDR],                      ; CHECK WARM START BIT
+        WB<0>?,NEXT/BO.R-B_WARM_CHECK   ;
+
+        ;1001---------------------------;
+        WB_M[MDR],                      ; CHECK WARM START BIT
+        WB<0>?,NEXT/BO.R-H_WARM_CHECK   ;
+=
+=0
+BO.R-H_WARM_CHECK:
+        ;0------------------------------;
+        M[TEMP5]_D+ZLIT8[2],            ; GET STARTING SP
+        NEXT/BO.RESTART                 ;
+
+        ;1------------------------------;
+        M[FPDOFFSET]_ZLIT0[12],         ; SET HALT CODE
+        NEXT/CN.CONSOLE                 ; AND GO TO CONSOLE
+
+=0
+BO.R-B_WARM_CHECK:
+        ;0------------------------------;
+        M[TEMP5]_D+ZLIT8[2],            ; GET STARTING SP
+        NEXT/BO.RESTART                 ;
+
+BO.BOOT.CLR.FLAGS:
+        ;1------------------------------; CLEAR BOOT CONTR0L FLAGS
+        R[R5]_0,NEXT/BO.BOOT            ; DO A COLD START
+0BBD:
+BO.RESTART:
+        ;*******FORCE ADDRESS***********;
+        R[SP]_M[TEMP5],                 ; LOAD STARTING SP
+        PUSH,NEXT/BO.INIT_UBA_MAPS      ; INIT UNIBUS MAPS
+
+0BA0:   ;*******FORCE ADDRESS***********;
+        PC_M[TEMP2],                    ; POINT PC TO RESTART ROUTINE
+        NEXT/BO.IRD1                    ; GO DO THE IRD1
+
+=00
+BO.BOOT1:
+        ;00-----------------------------; DO MICRO VERIFY
+        PUSH,NEXT/MV.TEST               ;
+
+        ;01-----------------------------; DO INIT
+        SET FLAG2,                      ; TELL INIT TO NOT TOUCH SCBB
+        R[R3]_0,                        ; BOOT UNIT NUMBER PARAMATER
+        PUSH,NEXT/IN.INIT               ;
+
+        ;10-----------------------------;
+        LONLIT_[0F28000]                ; LOAD DEFAULT MBA ADDRESS
+
+=       ;-------------------------------;
+        M[TEMP0]_R[LONLIT]              ; MOVE LONLIT TO A USEFUL PLACE
+
+=0      ;0------------------------------;
+        R[R1]_M[TEMP0],                 ; LOAD MBA ADDRESS
+        PUSH,NEXT/BO.BOOT_SUB           ; CALL BOOTSUB
+
+        ;1------------------------------;
+        LONLIT_[0FFE000]                ; ADDRESS OF UNIBUS I/O PAGE
+
+        ;-------------------------------;
+        M[TEMP0]_R[LONLIT]              ; PUT LONLIT IN A USEFUL PLACE
+
+        ;-------------------------------;
+        R[R2]_M[TEMP0],                 ; LOAD ADDRESS OF UNIBUS I/O PAGE
+        FPS2?                           ; BUT ON BOOT DEVICE SWITCH
+=00     ;00-----------------------------; D
+        PC_M[PC]+ZLIT4[30],             ; POINT PC TO RIGHT ROM
+        NEXT/BO.CHECK_ROM               ;
+
+        ;01-----------------------------; C
+        PC_M[PC]+ZLIT4[20],             ; POINT PC TO RIGHT ROM
+        NEXT/BO.CHECK_ROM               ;
+
+        ;1O-----------------------------; B
+        PC_M[PC]+ZLIT4[10],             ; POINT PC TO RIGHT ROM
+        NEXT/BO.CHECK_ROM               ;
+
+BO.CHECK_ROM:
+        ;11-----------------------------; A
+        WB_SEXT(XB).XOR.MINUS1 PC_PC+2, ; CHECK FOR NON-EXISTENT ROM
+        WX.NE.0?                        ;
+
+=00     ;00-----------------------------;
+        M[FPDOFFSET]_ZLIT0[14],         ; PASS 'NO ROM' ERROR CODE
+        NEXT/CN.CONSOLE                 ;
+
+BO.IRD1:
+        ;01-----------------------------;
+        M[FPDOFFSET]_ZLIT0[0],          ; DON'T CONFUSE CHARLIE WITH FPDOFFSET
+        PUSH,NEXT/BO.IRD1_SUB           ; DO SUB CALL FOR RTUT RETURN
+
+        ;10-----------------------------;
+        NEXT/CO.NOP                     ; WASTE A CYCLE AND THEN IRD1
+=
+BO.IRD1_SUB:
+        ;-------------------------------;
+        RETURN AND INHIBIT DESTINATIONS,; TELL THE HARDWARE ABOUT POWER UP
+        NEXT/1                          ; FORCE A RETURN +1
+BO.COLD_START_FLAG:
+        ;-------------------------------;
+        TRAR_ZLIT16[0C0]                ; ADDRESS TU58 CSR
+
+        ;-------------------------------;
+        M[TEMP6]_TU58REGS,              ; GET CURRENT CONTENTS OF CSR
+        FLAG0?                          ; TEST FOR SET OR CLEAR COLD BIT
+
+1728:   ;0******FORCE ADDRESS***********; CLEAR COLD START BIT
+        TU58REGS_M[TEMP6].AND.OLIT16[17F],;
+        RETURN [3]                      ;
+
+1729:   ;1******FORCE ADDRESS***********;
+        WB_M[TEMP6].AND.ZLIT16[80],     ; TEST COLD START BIT
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        M[FPDOFFSET]_ZLIT0[15],         ; SET HALT CODE
+        NEXT/CN.CONSOLE                 ; AND GO TO CONSOLE
+
+        ;1------------------------------; SET COLD START BIT
+        TU58REGS_M[TEMP6].OR.ZLIT16[80],;
+        RETURN [3]                      ;
+.TOC    "       Boot                            : Boot Sub"
+
+;*****************************************************************************
+;*****************************************************************************
+BO.BOOT_SUB:
+        ;-------------------------------;
+        M[FPDOFFSET]_ZLIT28[28]         ; CLAIM DISPTACH SLOT 2 ON MACH CHECK
+
+721:    ;*********FORCE ADDRESS*********;
+        ;-------------------------------;
+        MEMSCAR_ZLIT24[6]               ; LOAD ADDRESS OF CACHE DISABLE REGISTER
+
+7DD:    ;*********FORCE ADDRESS*********;
+        ;-------------------------------;
+        MEMSCR_ZLIT24[1]                ; DISABLE THE CACHE FOR MEMORY TEST.
+
+        ;-------------------------------;
+        VA_D_M[TEMP0]_R[ZERO]           ; STARTING ADDRESS FOR READS
+=0
+BO.START_SEARCH:
+        ;0------------------------------;
+        M[TEMP1]_ZLIT8[40],             ; NUMBER OF WORDS TO READ (64K)
+        NEXT/BO.INITIAL_READ            ;
+
+        ;1------------------------------;
+        M[FPDOFFSET]_ZLIT0[13],         ; SET UP HALT CODE
+        NEXT/CN.CONSOLE                 ;
+
+BO.DEC_WORD_COUNT:
+        ;-------------------------------;
+        M[TEMP1]_MB-ZLIT0[1],           ; DEC "WORDS LEFT TO READ" COUNT
+        WX.EQ.0?                        ; 64K FOUND???
+
+=00
+BO.INITIAL_READ:
+        ;00-----------------------------;
+        READ,SIZE[LONG],                ; ACCESS A LONGWORD
+        VA_R[TEMP0]_RB+CONX(4),         ; POINT ADDRESS TO NEXT WORD
+        NEXT/BO.DEC_WORD_COUNT          ; IF THIS READ FAILS CONTROL WILL BE
+                                        ; PASSED THROUGH SLOT 2 OF MACH CHECK
+                                        ; DISPATCH TABLE
+
+        ;01-----------------------------;
+        VA_R[TEMP0]_RB-CONX(4),         ; P0INT ADDRESS TO HIGHEST WORD READ
+        MB_M[MDR],NEXT/BO.WRITE_ZERO    ; GO START TESTING HIGHEST WORD
+
+        ;10-----------------------------;
+        NEXT/BO.RESTART_SEARCH1         ; CATCH MACHINE CHECK RETURN
+=
+=000    ;000----------------------------;
+        Q_ZLIT0[1],                     ; GET INITIAL 1 TO WALK
+        NEXT/BO.WRITE_WALK1             ;
+
+=010    ;010----------------------------;
+        Q_-1,WRITE,SIZE[LONG],          ; WRITE -1 AND LEAVE IN Q FOR READ SUB
+        PUSH,NEXT/BO.READ_SUB           ; CALL READ SUB  (RETURN -2)
+=100
+BO.WRITE_ZERO:
+        ;100----------------------------;
+        Q_R[ZERO],WRITE,SIZE[L0NG],     ; WRITE O AND LEAVE IN Q FOR READ SUB
+        PUSH,NEXT/BO.READ_SUB           ; CALL READ SUB  (RETURN -2)
+=
+=00
+        ;00-----------------------------;
+        Q_(R[ZERO]+Q).SL.1,             ; WALK THE ONE
+        WX.EQ.0?                        ; LOOK FOR 1 WALKING OFF HIGH END
+=10
+BO.WRITE_WALK1:
+        ;10-----------------------------;
+        WRITE Q,SIZE[LONG],             ; WRITE THE WALKING 1
+        PUSH,NEXT/BO.READ_SUB           ; CHECK THE WRITE (RETURN -2)
+
+        ;11-----------------------------;
+        Q_OLIT0[1FE],                   ; GET STARTING 0 TO WALK  Q<-FFFFFFFE
+        NEXT/BO.WRITE_WALK0             ; GO WALK 0
+=00
+=01     ;01-----------------------------;
+        Q_(R[ZERO]+Q).RR.1,             ; WALK THE ZERO ONE NOTCH
+        WB<0>?                          ; TEST FOR COMPLETE WALK
+
+        ;10-----------------------------;
+        M[TEMP5]_D+ZLIT8[2],PUSH,       ; POINT SP TO BOTTOM OF 2ND GOOD PAGE
+        NEXT/BO.INIT_UBA_MAPS           ; INIT UNIBUS MAPS (RET -19)
+
+BO.WRITE_WALK0:
+        ;11-----------------------------;
+        WRITE Q,SIZE[LONG],             ; WRITE THE WALKING 0
+        PUSH,NEXT/BO.READ_SUB           ; CHECK THE WRITE (RETURN -2)
+
+BO.INIT_UBA_MAPS:
+        ;-------------------------------;
+        M[FPDOFFSET]_ZLIT28[48],        ; (LAIM DISPATCH SLOT 4 ON MACH CHECK
+        CLEAR FLAG0                     ; FLAG TO CONTROL LOOP EXECUTI0N
+
+7DE:    ;*********FORCE ADDRESS*********;
+        ;-------------------------------;
+        MEMSCR_ZLIT24[0]                ; RE-ENABLE THE CACHE AFIER MEMORY TEST.
+
+        ;-------------------------------;
+        LONLIT_[0F30800]                ; ADDRESS OF FIRST UBA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.TOC    "       Boot                            : Find RPB Sub"
+
+;*****************************************************************************
+;*****************************************************************************
+BO.FIND_RPB_SUB:
+        ;-------------------------------;
+        M[FPDOFFSET]_ZLIT28[58]         ; CLAIM DISPATCH SLOT 5 ON MACH CHECK
+
+        ;-------------------------------;
+        VA_Q_D_R[ZERO]                  ; STARTING ADDRESS FOR RPB SEARCH
+=0
+BO.READ_RPB_HEADER:
+        ;0------------------------------;
+        READ,SIZE[LONG],                ; GET FIRST WORD OF RPB (MAYBE)
+        M[TEMP1]_ZLIT0[1F],             ; GET CHECKSUM COUNTER
+        VA_VA+4,                        ; IF THIS READ FAILS CONTROL WILL BE
+        NEXT/BO.CHECK_RPB               ; PASSED THROUGH SLOT 5 OF MACH CHECK
+                                        ; DISPATCH TABLE
+
+        ;1------------------------------;
+        RETURN [-2]                     ; RETURN WITH FAILURE
+=0
+BO.CHECK_RPB:
+        ;0------------------------------;
+        WB_M[MDR]-Q,                    ; CHECK FOR START OF RPB
+        WX.EQ.0?,NEXT/BO.BAD_RPB        ;
+
+        ;1------------------------------;
+        NEXT/BO.BAD_RPB1                ; CATCH THE MACHINE CHECK
+=0
+BO.BAD_RPB:
+        ;0------------------------------; BAD RPB (TRY AGAIN)
+        VA_Q_D_D+ZLIT8[2],              ; POINT TO NEXT PAGE
+        NEXT/BO.BAD_RPB1                ;
+
+        ;1------------------------------;
+        READ,SIZE[LONG],                ; GET STARTING ADD OF RESTART ROUTINE
+        M[TEMP0]_R[ZERO]                ; INIT RPB CHECKSUM ACC
+                                        ; IF THIS READ FAILS CONTROL WILL BE
+                                        ; PASSED THROUGH SLOT 5 OF MACHLCHECK
+                                        ; DISPATCH TABLE
+=0
+        ;0------------------------------;
+        VA_R[TEMP2]_M[MDR],             ; SAVE STARTING ADD OF RESTART ROUTINE
+        WX.NE.0?,                       ; MAKE SURE IT'S NOT 0
+        NEXT/BO.CHECK_RESTART_ADDRESS   ;
+
+        ;1------------------------------;
+        NEXT/BO.BAD_RPB1                ; CATCH THE MACHINE CHECK
+=0
+BO.CHECK_RESTART_ADDRESS:
+        ;0------------------------------;
+        NEXT/BO.BAD_RPB                 ; TRY AGAIN
+
+        ;1------------------------------;
+        NEXT/BO.READ_RESTART_ROUTINE    ; ADDRESS OK
+=0
+BO.CSUM_RESTART_ROUTINE:
+        ;0------------------------------;
+        R[TEMPO]_M[MDR]+RB,             ; DO CHECKSUM
+        NEXT/BO.DEC_CSUM_COUNTER        ;
+
+        ;1------------------------------;
+        NEXT/BO.BAD_RPB1                ; CATCH THE MACHINE CHECK
+
+BO.DEC_CSUM_COUNTER:
+        ;-------------------------------;
+        M[TEMP1]_MB-ZLIT0[1],           ; DEC NUMBER 0F WORDS TO CHECKSUM
+        WX.EQ.0?                        ; ALL DONE
+=0
+BO.READ_RESTART_ROUTINE:
+        ;0------------------------------;
+        READ,SIZE[LONG],                ; START READING RESTART ROUTINE
+        VA_VA+4,                        ; POINT TO NEXT WORD
+        NEXT/BO.CSUM_RESTART_ROUTINE    ; IF THIS READ FAILS CONTROL WILL BE
+                                        ; PASSED THROUGH SLOT 5 OF MACH CHECK
+                                        ; DISPATCH TABLE
+
+        ;1------------------------------; ALL DONE READING RESTART ROUTINE
+        VA_D+ZLIT0[8]                   ; GET ADDRESS OF CHECKSUM WORD
+
+        ;-------------------------------;
+        READ,SIZE[LONG],                ; READ CHECKSUM WORD
+        VA_VA+4                         ; POINT VA TO WARM START BIT
+                                        ; IF THIS READ FAILS CONTROL WILL BE
+                                        ; PASSED THROUGH SLOT 5 OF MACH CHECK
+                                        ; DISPATCH TABLE
+
+=0      ;0------------------------------;
+        WB_M[MDR]-R[TEMP0],             ; CHECK CHECKSUM
+        WX.EQ.0?,NEXT/BO.CHECK_CHECKSUM ;
+
+        ;1-----------------------------;
+        NEXT/BO.BAD_RPB1                ; CATCH THE MACHINE CHECK
+=0
+BO.CHECK_CHECKSUM:
+        ;0------------------------------;
+        NEXT/B0.BAD_RPB                 ; CONTINUE LOOKING
+
+        ;1------------------------------;
+        READ,SIZE[LONG],                ; CEI WARM START BIT
+        RETURN [+4]                     ; IF THIS READ FAILS CONTROL WILL BE
+                                        ; PASSED THROUGH SLOT 5 OF MACH CHECK
+                                        ; DISPATCH TABLE
+BO.BAD_RPB1:
+        ;-------------------------------;
+        WB_M[VA].AND.ZLIT16[80],        ; SEE IF BEYOND PHYSICAL MEMORY YET
+        WX.NE.0?,NEXT/BO.READ_RPB_HEADER;
+
+.CHANGE/INIT=0
+; *********** THIS WORD GOES INTO MACH CHECK DISPATCH TABLE SLOT #5
+;       ;-------------------------------;
+;       VA_Q_D_D+ZLIT8[2],              ; POINT TO NEXT PAGE
+;       RETURN [+1]                     ;
+; ***********
+.TOC "  Initialize Microcode for the Console and Power up"
+
+;******************************************************************************
+;       INIT.MIC        INITIALIZATION IS CALLED BY THE CONSOLE AND AT POWER UP.
+;               RES0URCES               LONLIT
+;                                       FLAG2 CLEAR IF POWER UP
+;                                             SET IF CONSOLE
+;                                       FLAG0 WHETHER OR NOT POWER UP
+;                                       CRAR
+;                                       DREG
+;                                       VA
+;               OUTPUT                  PSL             41F0000
+;                                       IPL             1F
+;                                       CCBB            -1 (AT POWER UP ONLY)
+;                                       ASTLVL          4
+;                                       SISR            0
+;                                       FPDOFFSET       3
+;                                   ** RCSR             0
+;                                   ** XCSR<6>          0
+;                                   ** MME              0 (SET WHEN PRINIT)
+;                                       PME             0
+;                                       CACHE           INVALIDATED
+;                                       TB              INVALIDATED
+;                                   ** ICCS             0
+;                                       PC              0
+;                                       XB              FLUSHED WHEN PC_0
+;                                       SOFTIPR         0
+;                                       PROCESS INIT IS ALSO DONE
+;               SUBROUTINES             IN.CLR.CACHE.ROUT       CLEARS THE CACHE
+;                                       MP.MTPR.TBIA20  CLEARS THE TB
+;
+;
+;** I ASSUME RXCS IN THE SRM IS THE SAME AS RCSR IN DEFIN.
+;    AND     TXCS IN THE SRM IS THE SAME AS XCSR IN DEFIN.
+;    AND     MAPEN IN THE SRM IS THE SAME AS MME IN DEFIN.
+;    AND     ICCS IN THE SRM IS THE SAME AS TCSR IN DEFIN.
+;
+;       A PROCESS INIT BUS FUNCTION IS DONE.
+;       EVERYTHING ELSE MENTIONED IN THE SRM SECTION 9.7
+;       IS EITHER INITIALIZED BY THE HARDWARE OR UNPREDICTABLE.
+;****************************************************************************
+IN.INIT:
+        ;-------------------------------;
+        LONLIT_[41F0000],               ;LONLIT GETS 41F0000
+        NEXT/IN.PSL.LONLIT              ;GOTO REG FLOW
+
+IN.PC_0:
+        ;-------------------------------;
+        PC_R[ZERO],                     ;PC GETS O
+        CLEAR FLAG1,                    ;FOR CHARLIE'S CLEAR TB SUBR
+        RETURN [1]                      ;RETURN+1
+
+IN.VA_0:
+        ;-------------------------------;
+        COMPLETE CPU BUS CYCLES,        ;AVOID MACHINE HANG CLEARING CACHE
+        VA_R[ZERO],                     ;VA GETS O
+        RETURN [1]                      ;RETURN+1
+
+IN.PSL.LONLIT:
+        ;-------------------------------;
+        PSL_R[LONLIT]                   ;PSL GETS LONLIT
+                                        ;
+=0
+        ;0------------------------------;
+        PUSH,                           ;JSR
+        STEPC_2,                        ;
+        CRAR_ZLIT16[80],                ;CRAR GETS 2
+        NEXT/IN.PC_0                    ;NOW IF WE CONWRITE
+                                        ;WE WILL WRITE TO RXCS
+
+        ;1------------------------------;
+        CONREGS_D_M[SISR]_R[ZERO],      ;RXCS GETS 0
+        DEC STEPC                       ;SISR GETS 0
+
+0BEE:   ;*********FORCE ADDRESS*********;
+        VA_R[ZERO]                      ;ZERO VA F0R CLEARING TB
+
+=00     ;00-----------------------------;
+        PUSH,DEC STEPC,                 ;
+        COMPLETE CPU BUS CYCLES,        ;AVOID MACHINE HANG CLEARING TB
+        CRAR_ZLIT16[40],                ;CRAR GETS 1
+        NEXT/MP.MTPR.TBIA2O             ;NOW IF WE CONWRITE
+                                        ;WE WILL WRITE TO TXCS
+
+        ;01-----------------------------;
+        PUSH,VA_D_ZLIT24[80],           ;
+        COMPLETE CPU BUS CYCLES,        ;AVOID MACHINE HANG CLEARING TB
+        CLEAR FLAG1,                    ;
+        NEXT/MP.MTPR.TBIA20             ;NOW IF WE CONWRITE
+
+        ;10-----------------------------;
+        PUSH,NEXT/IN.CLR.CACHE.ROUT,    ;CLEAR THE CACHE ROUTINE
+        CONREGS_R[ZERO]                 ;TXCS FPDOFFSET GET 0
+
+        ;11-----------------------------;
+        SOFTIPR_0                       ;
+        ;-------------------------------;
+        TCSR_0                          ;TCSR_0
+
+=0      ;0------------------------------;
+        PUSH,                           ;JSR
+        ASTLVL_[4],                     ;DONE WITH CACHE
+        NEXT/IN.PC_0                    ;ASTLVL GETS 4
+                                        ;CALL PC GETS 0
+                                        ;THIS FLUSHES OUT XB
+
+        ;1------------------------------;
+        PME_0 FPDOFFSET_3,              ; SET POWER UP CODE FOR VMS RESTART
+        PROCESS INIT                    ;PROCESS INIT
+
+7DF:    ;*********FORCE ADDRESS*********;
+        D_ZLIT8[3]                      ; LOAD COUNT FOR HOLDING IO RESET
+7E0:
+IN.IORESET:
+        ;*********FORCE ADDRESS*********;
+        IO RESET,D_D-1,WX.EQ.0?,        ; INITIALIZE THE UNIBUS
+        NEXT/IN.IORESET                 ; FOR 200 MICRO SECONDS.
+
+7E1:    ;*********FORCE ADDRESS*********;
+        TRAR_ZLIT16[80]                 ; LOAD ADDRESS OF RECEIVER DONE AND IE
+
+7E2:    ;*********FORCE ADDRESS*********.
+        TU58REGS_ZLIT16[0]              ; CLEAR DONE AND IE
+
+7E3:    ;*********F0RCE ADDRESS*********;
+        TRAR_ZLIT16[40]                 ; LOAD ADDRESS OF TRANS READY AND IE
+
+7E4:    ;*********FORCE ADDRESS*********;
+        TU58REGS_R[TEMP13]_0            ; CLEAR READY, IE AND CONSOLE SAVED MME
+
+        ;-------------------------------;
+        CRAR_ZLIT16[0C0]                ; ADDRESS TXCSR
+
+        ;-------------------------------;
+        CONREGS_ZLIT16[40],             ; CLEAR CON HALT
+        FLAG2?,                         ;FLAG2 SAYS NOT POWER UP OR POWER UP
+        NEXT/IN.FLAG2.NOT.SET           ;FLAG2 SAYS WHICH WAY USER ENTERED
+
+=0**
+IN.FLAG2.NOT.SET:
+        ;0**----------------------------;
+        M[SCBB]_-1,                     ;SCBB GETS -1
+        RETURN [1]                      ;POWER UP
+
+        ;1**----------------------------;
+        M[TEMP6]_ZLIT0[0D],             ;TEMP6 GETS A <CR>
+        RETURN [1]                      ;BOOTSUB OR START OR INIT OR BOOT?
+.TOC "  Init                            :       IN.CLR.CACHE.ROUT"
+;******************************************************************************
+;                       IN.CLR.CACHE.ROUT
+;               RESOURCES               DREG
+;                                       VA
+;               OUTPUT                  CLEARED CACHE
+;******************************************************************************
+=00
+=01
+IN.CLR.CACHE.ROUT:
+        ;01-----------------------------;
+        PUSH,                           ;
+        D_ZLIT8[4],                     ;TB AT END,CLEAR CACHE
+        NEXT/IN.VA_0                    ;CALL VA GETS 0 RET+1
+                                        ;D GETS 1O24
+
+IN.CLR.CACHE:
+        ;10-----------------------------;
+        VA_VA+4 CLEAR CACHE,            ;CLEAR CACHE
+        NEXT/IN.DEC.D                   ;VA GETS VA+4
+
+        ;11-----------------------------;
+        RETURN [1]                      ;RETURN+1
+
+IN.DEC.D:
+        ;-------------------------------;
+        COMPLETE CPU BUS CYCLES,        ;AVOID MACHINE HANG CLEARING CACHE
+        D_D-ZLIT0[1],                   ;D GETS D-1
+        WX.EQ.0?,NEXT/IN.CLR.CACHE      ;

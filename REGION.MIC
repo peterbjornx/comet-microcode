@@ -1,0 +1,211 @@
+.TOC "REGION.MIC"
+.TOC "REVISION 11.0"
+;     C. E. MCDOWELL
+
+.NOBIN
+.HEXADECIMAL
+.TOC "  Revision History"
+
+; 11    Move CMODE boundary for rev 061.
+; 10    Add regions for G and H floating.
+;       Adjust IANDE region.
+; 09    Initial release.
+.TOC "  Location of modules in control store"
+
+;0000-03FF      IRD1/   IRDX/   VIELD(part 2)
+
+;0400-07FF      INTLOG/ OSR,    FL0AT,  CONTRL, GHFLT(rom part)
+
+;0800-0BFF      INIT,   CONSOL, CHAR
+
+;0C00-0FFF      PCALL,  MISQUE, DECMAL(part of CVTLP & CVTPL),  MPRCHM, IANDE
+
+;1000-13FF      DECMAL(except CVTLP & CVTPL)
+
+;1400-17FF      CMODE,  EDIT/   MM/     UVERFY/ PRLDSV, VIELD(part 1)
+
+;2O00-23FF      GHFLT(wcs part)
+
+;NOTE:  Files seperated by slashes are regioned into the same locations.
+.TOC    "       Control Store Region Expressions"
+
+;Initialize
+        .SET/INIT.R1L=0800
+        .SET/INIT.R1H=0882
+        .SET/INIT.R2L=0800
+        .SET/INIT.R2H=0882
+        .SET/INIT.R3L=0800
+        .SET/INIT.R3H=0882
+
+;Console
+        .SET/CONSOL.R1L=0883
+        .SET/CONSOL.R1H=0A37
+        .SET/CONSOL.R2L=0883
+        .SET/CONSOL.R2H=0A37
+        .SET/CONSOL.R3L=0883
+        .SET/CONSOL.R3H=0A37
+
+;Integer, logical, and Address
+        .SET/INTLOG.R1L=0400
+        .SET/INTLOG.R1H=04F8
+        .SET/INTLOG.R2L=0400
+        .SET/INTLOG.R2H=04F8
+        .SET/INTLOG.R3L=0400
+        .SET/INTLOG.R3H=04F8
+
+;Floating Point and CRC
+        .SET/FLOAT.R1L=04F9
+        .SET/FLOAT.R1H=0721
+        .SE1/FLOAT.R2L=04F9
+        .SET/FLOAT.R2H=0721
+        .SFT/FLOAT.R3L=04F9
+        .SET/FLOAT.R3H=0721
+
+;Variable Length Eit Field
+        .SET/VIELD.R1L=17E2
+        .SET/VIELD.R1H=17EF
+        .SET/VIELD.R2L=0000
+        .SET/VIELD.R2H=03EA
+        .SET/VIELD.R3L=0000
+        .SET/VIELD.R3H=03EA
+
+;Control Instructions
+        .SET/CONTRL.R1L=0722
+        .SET/CONTRL.R1H=0775
+        .SET/CONTRL.R2L=0722
+        .SET/CONTRL.R2H=0775
+        .SET/CONTRL.R3L=0722
+        .SET/CONTRL.R3H=0775
+
+
+
+
+
+
+;Procedure Call
+        .SET/PCALL.R1L=0C00
+        .SET/PCALL.R1H=0C96
+        .SET/PCALL.R2L=0C00
+        .SET/PCALL.R2H=0C96
+        .SET/PCALL.R3L=0C00
+        .SET/PCALL.R3H=0C96
+
+;Miscellaneous and Queue
+        .SET/MISQUE.R1L=0C97
+        .SET/MISQUE.R1H=0D30
+        .SET/MISQUE.R2L=0C97
+        .SET/MISQUE.R2H=0D30
+        .SET/MISQUE.R3L=0C97
+        .SET/MISQUE.R3H=0D30
+
+;Character String
+        .SET/CHAR.R1L=0A38
+        .SET/CHAR.R1H=0BEB
+        .SET/CHAR.R2L=0A38
+        .SET/CHAR.R2H=0BEB
+        .SET/CHAR.R3L=0A38
+        .SET/CHAR.R3H=0BEB
+
+;Decimal String
+        .SFT/DECMAL.R1L=1000
+        .SET/DECMAL.R1H=13F2
+        .SET/DECMAL.R2L=1000
+        .SET/DECMAL.R2H=13F2
+        .SET/DECMAL.R3L=0D31
+        .SET/DECMAL.R3H=0D9C
+
+;Edit
+        .SFT/EDIT.R1L=14E0
+        .SET/EDIT.R1H=17E1
+        .SET/EDIT.R2L=14E0
+        .SET/EDIT.R2H=17E1
+        .SET/EDIT.R3L=14E0
+        .SET/EDIT.R3H=17E1
+
+;MTPR, MFPR, CHMX
+        .SET/MPRCHM.R1L=0D9D
+        .SET/MPRCHM.R1H=0ECB
+        .SET/MPRCHM.R2L=0D9D
+        .SET/MPRCHM.R2H=0ECB
+        .SET/MPRCHM.R3L=0D9D
+        .SET/MPRCHM.R3H=0ECB
+
+;PROBE, LDPCTX, SVPCTX
+        .SET/PRLDSV.R1L=14E0
+        .SET/PRLDSV.R1H=17E1
+        .SET/PRLDSV.R2l=14E0
+        .SET/PRLDSV.R2H=17F1
+        .SFT/PRLDSV.R3L=14E0
+        .SET/PRLDSV.R3H=17E1
+
+;Interrupts and Exceptions
+        .SET/IANDE.R1L=0ECC
+        .SET/IANDE.R1H=0FFF
+        .SET/IANDE.R2L=0ECC
+        .SET/IANDE.R2H=0FFF
+        .SET/IANDE.R3L=0ECC
+        .SET/IANDE.R3H=0FFF
+
+;Memory Management
+        .SET/MM.R1L=14F0
+        .SET/MM.R1H=17E1
+        .SET/MM.R2L=14E0
+        .SET/MM.R2H=17E1
+        .SET/MM.R3L=14E0
+        .SET/MM.R3H=17E1
+
+;Compatibility Mode
+        .SET/CMODE.R1L=1400
+        .SET/CMODE.R1H=14DF
+        .SET/CMODE.R2L=1400
+        .SET/CMODE.R2H=14DF
+        .SET/CMODE.R3L=1400
+        .SET/CMODE.R3H=14DF
+
+;Micro Verify
+        .SET/MV.R1L=14E0
+        .SET/MV.R1H=17E1
+        .SET/MV.R2L=14E0
+        .SET/MV.R2H=17E1
+        .SET/MV.R3L=14E0
+        .SET/MV.R3H=17E1
+
+;Native Mode Operand Specifier
+        .SET/OSR.R1L=0400
+        .SET/OSR.R1H=04F8
+        .SET/OSR.R2L=0400
+        .SET/OSR.R2H=04F8
+        .SET/OSR.R3L=0400
+        .SET/OSR.R3H=04F8
+
+;IRD1
+        .SET/IRD1.R1L=0000
+        .SET/IRD1.R1H=03EA
+
+;IRDX
+        .SET/IRDX.R1L=0000
+        .SET/IRDX.R1H=03EA
+        .SET/IRDX.R2L=0000
+        .SET/IRDX.R2H=03EA
+
+
+
+
+
+;G and H floating (rom part)
+        .SET/GHFLT.R1L=0776
+        .SET/GHFLT.R1H=07EF
+        .SET/GHFLT.R2L=0776
+        .SET/GHFLT.R2H=07EF
+        .SET/GHFLT.R3L=0776
+        .SET/GHFLT.R3H=07EF
+
+;G and H floating (WCS part)
+        .SET/WCS.R1L=2000
+        .SET/WCS.R1H=23FF
+        .SET/WCS.R2L=2000
+        .SET/WCS.R2H=23FF
+        .SET/WCS.R3L=2000
+        .SET/WCS.R3H=23FF
+
+.BIN
