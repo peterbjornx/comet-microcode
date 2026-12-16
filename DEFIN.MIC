@@ -808,7 +808,7 @@ WCTRL/=<30:25>,.DEFAULT=2                       ;WBUS CONTROL
         LOADCRAR=12                                             ;CRAR <- WBUS<23:22>                    (SEF TABLE 2)
         CONWRITE=16                                             ;WRITE CONSOLE REGISTER PER CRAR        (SEE TABLE 2)
         CONREAD=1E,             .VALIDITY=<V080>                ;READ  CONSOLE REGISTER PER CRAR        (SEE TABLE 2)
-        READCRAR=1A,            .VALIDITY=<V080>                ;WBUS<31:30> <- CRAR                    (SEE TABlE 2)
+        READCRAR=1A,            .VALIDITY=<V080>                ;WBUS<31:30> <- CRAR                    (SEE TABLE 2)
         LOADTRAR=13                                             ;TRAR <- WBUS<23:22>                    (SEE TABLE 3)
         TU58WRITE=17                                            ;WRITE TU58 REGISTER PER TRAR           (SEE TABLE 3)
         TU58READ=1F,            .VALIDITY=<V080>                ;READ  TU58 REGISTER PER TRAR           (SEE TABLE 3)

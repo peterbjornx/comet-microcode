@@ -928,7 +928,7 @@
 ;       4) interrupt.
 ;
 ;  In the first case the memory management flows will branch to the
-;  pack routine at IE.FPD.PACK + FPD0FFSET, and initiate the fault.
+;  pack routine at IE.FPD.PACK + FPDOFFSET, and initiate the fault.
 ;
 ;  In the second case the micro code will branch to IE.OPER.FAULT which
 :  will branch to the pack routine and initiate the fault.
@@ -954,7 +954,7 @@
 ;          by IANDF before going to the pack routine and must not be modified
 ;          by the pack routine.
 ;
-;       4) Micro temp FPDOFFSET<16:8> is modified by IAN E before going to the
+;       4) Micro temp FPDOFFSET<16:8> is modified by IANDE before going to the
 ;          pack routine and must not be modified by the pack routine
 ;          (FPDOFFSET<7:O> will be preserved).
 ;
@@ -1728,9 +1728,9 @@
 ;  +-----------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 ;  | 0000-03FF |  146  |  140  |  134  |  128  |  122  |  116  |  110  |  104  |   98  |   92  |
 ;  |           |       |       |       |       |       |       |       |       |       |       |
-;  | 0400-07FF |  145  |  139  |  133  |  127  |  12I  |  115  |  109  |  103  |   97  |   91  |
+;  | 0400-07FF |  145  |  139  |  133  |  127  |  121  |  115  |  109  |  103  |   97  |   91  |
 ;  |           |       |       |       |       |       |       |       |       |       |       |
-;  | 0800-0BFF |  144  |  138  |  132  |  126  |  12O  |  114  |  108  |  102  |   96  |   90  |
+;  | 0800-0BFF |  144  |  138  |  132  |  126  |  120  |  114  |  108  |  102  |   96  |   90  |
 ;  |           |       |       |       |       |       |       |       |       |       |       |
 ;  | 0C00-0FFF |  143  |  137  |  131  |  125  |  119  |  113  |  107  |  101  |   95  |   89  |
 ;  |           |       |       |       |       |       |       |       |       |       |       |
@@ -1744,25 +1744,25 @@
 ;              |      LITRL      |       listing is inverted with respect to actual prom pattern
 ;              |                 |
 ;              +-----------+-+---+-----------+---------+-------+-+-+---------------------------+
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+;              |           |I|   |           |         |       | | |                           |
+;              |           |S|   |           |         |       |C|J|                           |
+;              |    RSRC   |T| C |   WCTRl   |   BUS   |  FPA  |L|S|            NEXT           |
+;              |           |R| C |           |         |       |K|R|                           |
+;              |           |M|   |           |         |       |X| |<- inverted ->|,           |
+;              +-------+---+-+---+-----+-----+-+-------+-------+-+-+---+-------+-------+-------+
+;              |3 3 3 3|3 3 3 3|3 3 2 2|2 2 2 2|2 2 2 2|1 1 1 1|1 1 1 1|1 1 0 0|0 0 0 0|0 0 0 0|
+;              |9 8 7 6|5 4 3 2|1 0 9 8|7 6 5 4|3 2 1 0|9 8 7 6|5 4 3 2|1 0 9 8|7 6 5 4|3 2 1 0|
+;  +-----------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+;  | 0000-03FF |   86  |   80  |   74  |   68  |   62  |   56  |   50  |   44  |   38  |   32  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 0400-07FF |   85  |   79  |   73  |   67  |   61  |   55  |   49  |   43  |   37  |   31  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 0800-0BFF |   84  |   78  |   72  |   66  |   60  |   54  |   48  |   42  |   36  |   30  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 0C00-0FFF |   83  |   77  |   71  |   65  |   59  |   53  |   47  |   41  |   35  |   29  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 1000-13FF |   82  |   76  |   70  |   64  |   58  |   52  |   46  |   40  |   34  |   28  |
+;  |           |       |       |       |       |       |       |       |       |       |       |
+;  | 1400-17FF |   81  |   75  |   69  |   63  |   57  |   51  |   45  |   39  |   33  |   27  |
+;  +-----------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 .BIN
