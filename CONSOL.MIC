@@ -18,17 +18,212 @@
 ;       Set MM.NOINT on command execution to avoid some interrupts getting in.
 ; 30    Initial release.
 .BIN
+.TOC "  Console Command Parser          : Console Resource Usage"
+
+;*****************************************************************************
+;       Resources (unless otherwise noted these resource assignments apply to
+;                  all console microcode)
+;               TEMP0           Counter for number buffer 0.
+;               TEMP1           Number buffer 0 (BUF0).
+;               TEMP2           Counter for number buffer 1.
+;               TEMP3           Number buffer 1 (BUF1).
+;               TEMP5           Character to be typed or last char read.
+;               TEMP6           Command code and switch flags.
+;               TEMP6<0>        0 if current command needs space switch
+;               TEMP6<1>        0 if current command needs size switch
+;               TEMP6<2>        0 if current command needs BUF0 number
+;               TEMP6<3>        0 if current command needs BUF1 number
+;               TEMP6<8>        0 if currenc command needs number switch
+;               TEMP6<9>        0 if current command needs X switch
+;               TEMP6<7.4>      O - EXAMINE
+;                               1 - DEPOSIT
+;                               2 - HALT
+;                               3 - NEXT
+;                               4 - CONTINUE
+;                               5 - START
+;                               7 - BOOT
+;                               8 - EXAMINE PSL
+;                               9 - DEPOSIT PSL
+;                               A - X BINARY TRANSFER
+;                               B - INIIIALIZE
+;                               D - TEST
+;               TEMP7           Checksum of characters read from console
+;               MTEMP8          Current space switch value
+;               RTEMP8          Saved space switch for delete
+;               MTEMP9          Current size switch value
+;               RTEMP9          saved size switch for delete
+;               RTEMP10         Default next address
+;               RTEMP12         Save PSL
+;               RTEMP13         Save initial MME value
+;               RTMPGPR         Copy of PC for examine/deposit via RNUM 15
+;               Q               Save adiustment to RTEMP10 for '*' as address
+;               STEPC           # of times for CN.TYPE.CHAR to type the
+;                               character in TEMP5
+;
+;               FLAG0           0 if current number buffer is BUF0
+;                               1 if current number buffer is BUF1
+;               FLAG1           0 normal
+;                               1 signal to CN.GET.NUMBER that next
+;                                  character has already been read
+;               FLAG2           0 normal (no+ APT)
+;                               1 binary transfer mode
+;               FLAG3           0 normal (not BOOT command)
+;                               1 BOOT command needs device type
+;               MM.NOINT        0 normal
+;                               1 Iast character typed was <rubout>
+;*****************************************************************************
+.TOC "  Console Command Parser          :  Console Initialization"
+
+;*****************************************************************************
+;       Entry Points    16(HEX)         ^P and HALT bit set.
+;                       CN.TYPE.PC      Micro code detected halts.
+;
+;       Input           FPDOFFSET       Low byte is used for halt code.
+;                       PC              If CN.TYPE.PC entry is used PC should
+;                                       contain the address of the next OPCOD
+;                                       to execute plus two (ie the PC typed on
+;                                       the console will be PC-2).
+;                       STACK FLAG      If set front panel switches are checked
+;                                       for RE5TART/BOOT (cleared after check).
+;
+;       Output          FLAGS           Clear
+;                       TEMP0-TEMP7     Zero
+;                       MTEMP8,RTEMP8   Zero, default space is P
+;                       MTEMP9,RTEMP9   8, default size is long  # of digits)
+;                       MTEMP10,RTEMP1O Zero, default address is zero
+;
+;       Resources       RNUM            Used for clearing temps .
+;                       TEMP7           Pass number to type to CN.TYPE.NUMBER.
+;                       MTEMP10         Pass # of digits to CN.TYPE.NUMBER.
+;                       (for the following see resource usage at top of console)
+;                       STEPC, TEMP5, RTEMP13, RTMPGPR
+;
+;       Subroutines/External Labels
+;                       CN.TYPE.NUMBER
+;                       CN.TYPE.CHAR
+;                       CN.PROMPT
+;                       CN.CLEAR.TEMPS
+;                       MS.HALT.MICRO
+;                       BO.COLD_START_FLAG
+;                                    -
+;       This section types the PC and 1 byte error code (from FPDOFFSET) on
+;       the console terminal, sets the HALT bit and initializes the console
+;       scratch pad registers.
+;*****************************************************************************
+
+16:     ;-------------------------------;
+        PC_M[PCBACK]                    ; USE PCBACK IF FROM DO SERVICE
+
+.REGION/CONSOL.R1L,CONSOL.R1H
+CN.CNTRL.P.HALT:
+        ;-------------------------------;
+        M[FPDOFFSET]_ZLIT0[02]          ; SEI HALT CODE
+        NEXT/MS.HALT.MICRO              ; G0 SET HALT, WILL BRANCH TO CN CONSOLE
+884:    ;*********FORCE ADDRESS*********;
+CN.TYPE.PC:
+        ;-------------------------------;
+        CRAR_ZLIT16[0],CLEAR FLAGO      ; LOAD ADDRESS OF CONSOLE RECEIVER BUF
+
+        ;-------------------------------;
+        M[TEMP5]_CONREGS,CLEAR FLAG1    ; READ BUFFER TO CLEAR READY BIT
+
+        ;-------------------------------;
+        PC_R[RTMPGPR]_M[PC]-CONX(2),    ; SAVE PC FOR E/D COMMANDS
+        CLEAR FLAG2                     ;
+
+        ;-------------------------------;
+        MEMSCAR_ZLIT24[0],CLEAR FLAG3   ; LOAD ADDRESS OF MME FOR SAVING
+
+        ;-------------------------------;
+        R[TEMP13]_MEMSCR,STEPC_2        ; SAVE MME
+
+=0      ;0------------------------------;
+        M[TEMP5]_ZLIT0[0D],DEC STEPC,   ; TYPE <CR><LF> STEPC=1.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
 
+        ;1------------------------------; SETUP TO TYPE PC.
+        R[TEMP7]_M[PC],CLEAR MM.NOINT   ; CN.TYPE.NUM WANTS # IN TEMP7
 
+=00     ;00-----------------------------;
+        M[TEMP10]_ZLIT0[8],             ; SETUP # OF DIGITS TO TYPE.
+        PUSH,NEXT/CN.TYPE.NUMBER        ;
 
+        ;01-----------------------------;
+        M[TEMP5]_ZLIT0[20],STEPC_2,     ; TYPE 2 SPACES
+        PUSH,NEXT/CN.TYPE.CHAR          ;
 
+        ;10-----------------------------; SETUP TO TYPE HALT CODE
+        R[TEMP7]_M[FPDOFFSET].RR.8      ; CN.TYPE.NUM WANTS # IN TEMP7
+=
+=000    ;000----------------------------;
+        M[TEMP1O] CONX(2),              ; SETUP # OF DIGITS TO TYPE.
+        PUSH,NEXT7CN.TYPE.NUMBER        ;
 
+        ;001----------------------------;
+        RNUM_D_ZLIT0[0A],               ; CLEAR THE TEMPS
+        PUSH,NEXT/CN.CLEAR.TEMPS        ;
 
+        ;001----------------------------;
+        M[TEMP9]_ZLIT0[8]               ; SETUP DEFAULT SIZE 1O LONG
+=
+        ;-------------------------------;
+        R[TEMP9]_M[TEMP9],              ; SETUP SAVED SIZE 10 LONG
+        NEXT/CN.SAVE.PSL                ;
+.TOC "  Console Command Parser          :  Type Console Prompt, Decode Command Chara
 
+;*****************************************************************************
+;       Entry Points    CN.PROMPT
+;
+;       Input           FPDOFFSET       Halt code
+;
+;       Output          TEMP7           Cleared at start of new command line.
+;                                       Used to build checksum for X command.
+;                       TEMPO-TEMP3     Cleared
+;                       FPDOFFSET       80000000
+;
+;       Resources       RNUM            If booting 1 means do micro verify
+;                                       also used in clearing temps
+;                       (see Console Resource Usage)
+;                       TEMP5, TEMP6
+;
+;       Subroutines/External Labels
+;                       CN.TYPE.CHAR
+;                       CN.PARSE.COMMAND
+;                       CN.GET.NEXT
+;                       CN.CLEAR.TEMPS
+;                       CN.TYPE.PC
+;                       CN.DO.COMMAND
+;                       BO.BOOT1
+;                       BO.ACTION_SWITCH
+;                       BO.RESTART_HALT
+;
+;       This sect on types the console input prompt <CR><LF>'>>>' and
+;       then checks the first character of the command line.
+;       If a legal command character is typed TEMP6 is setup for that command
+;       and control is passed to CN.PARSE.COMMAND which finishes parsing the
+;       command line.  <CR> and ^P are also recognized and the proper action is
+;       taken (a new prompt or re-initialization of the console respectively).
+;       If the entire command line is rubbed out, LN.PARSE.COMMAND will return
+;       and processing continues at CN.NEW.LINE as if a prompt had iust been
+;       typed.
+;*****************************************************************************
 
+8AF:    ;*********FORCE ADDRESS*********;
+CN.PROMPT:
+        ;-------------------------------; SHUT OUT ALL INTERRUPTS AND GIVE
+        PSL_ZLIT16[1F],CLEAR MM.NOINT   ; KERNAL PRIVILEDGE FOR MEMORY ACCESS
 
+=0      ;0------------------------------;
+        M[TEMP5]_ZLIT0[0D],             ; TYPE <CR><LF>
+        PUSH,NEXT/CN.TYPE.CHAR          ; CHANGE ACCESS MODE TO KERNAL
 
+        ;1------------------------------;
+        WB_M[FPDOFFSET].XOR.ZLIT0[6],   ;******NOP LEFT TO AVOID ROM CHANGE**
+        WX.EQ.0?                        ;
 
+0FF7:   ;*********FORCE ADDRESS*********;CONSTRAIN TO BLOCK PREVI0US BRANCH
+        CRAR_ZLIT16[0C0],               ;LOAD CRAR F0R CLEARING HALT PENDING
+        STACK FLAG?                     ;CHECK IF ATTEMPT RESTART/BOOT
 
 
 
@@ -1721,262 +1916,67 @@
 
 
 
+.TOC "  Console Command Parser          ;       CN.TYPE.CHAR"
+;****************************************************************************
+;       CN.TYPE.CHAR    TYPE DIGIT STEPC # OF TIMES
+;               INPUT                   TEMP5           WHAT TO PRINT
+;                                       STEPC           # OF TIMES TO PRINT
+;                                                       MUST = 1 IF <CR> IS CHAR
+;                                       FLAG2           SET APT AND
+;                                                       <CR>.NE.<CR><LF>
+;               OUTPUT                  STEPC           1(VALUE FOR FUTURE USE)
+;               RESOURCES               ERRCOD          CHECK READY BIT
+;                                       CRAR            NEED FOR STATUS,XMIT
+;               NO SUBROUTINES
+;****************************************************************************
 
+9F4:    ;*********FORCE ADDRESS*********;
+CN.TYPE.CHAR:
+        ;0------------------------------;
+        CRAR_ZLIT16[40],                ;CRAR GETS 1
+        NEXT/CN.TD.CHK.READY
 
+9F5:    ;*********FORCE ADDRESS*********.
+CN.TYPE.CHAR.RET:
+        ;1------------------------------;
+        STEPC_ZLIT0[1],RETURN [1]       ;STEPC GETS 1 RETURN
 
+=0
+CN.TD.CHK.READY:
+        ;0------------------------------;
+        M[ERRCOD]_CONREGS,              ;FRRCOD GETS STATUS+JUNK
+        NEXT/CN.TD.IS.IT.READY          ;READS XCSR IN BIT 23
 
+        ;1------------------------------;
+        CRAR_ZLIT16[0],NEXT/CN.TD.XMIT  ;CRAR GETS 0 TRANSMIT
 
+CN.TD.IS.IT.READY:
+        ;-------------------------------.
+        WB_M[ERRC0D].AND.ZLIT16[80],    ;XMIT READY?
+        WX.NE.0?,NEXT/CN.TD.CHK.READY   ;
 
+CN.TD.XMIT:
+        ;-------------------------------;
+        CONREGS_M[TEMP5].RR.16,         ;XMIT DATA
+        FLAG2?                          ;APT?
 
+=0**
+CN.TD.XMIT.T:
+        ;0**----------------------------; NOT APT, CHECK FOR <CR>
+        WB_M[TFMP5]-ZLIT0[0D],          ;TYPING A <CR>?
+        WX.EQ.0?,                       ;=0?
+        NEXT/CN.TD.DEC.STEPC            ;
 
+        ;1**----------------------------; APT, DON'T CHANGE <CR> TO <CR><LF>
+        M[TEMP6]_MB+R[TEMP5]            ; COMPUTE CHECKSUM FOR APT UNLOAD
+=0
+CN.TD.DEC.STEPC:
+        ;0------------------------------;
+        DBZ STEPC?,NEXT/CN.TYPE.CHAR    ;NOT <CR> TYPE AGAIN OR FINISHED?
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        ;1------------------------------;
+        M[TEMP5]_ZLITO[0A],             ;YES <CR> TYPE LINE FFFD
+        NEXT/CN.TYPE.CHAR               ;NEXT TIME THRU CHAR=A NOT D(<CR>)
 
 
 
