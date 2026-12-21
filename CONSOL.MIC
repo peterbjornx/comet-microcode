@@ -122,7 +122,7 @@ CN.CNTRL.P.HALT:
 884:    ;*********FORCE ADDRESS*********;
 CN.TYPE.PC:
         ;-------------------------------;
-        CRAR_ZLIT16[0],CLEAR FLAGO      ; LOAD ADDRESS OF CONSOLE RECEIVER BUF
+        CRAR_ZLIT16[0],CLEAR FLAG0      ; LOAD ADDRESS OF CONSOLE RECEIVER BUF
 
         ;-------------------------------;
         M[TEMP5]_CONREGS,CLEAR FLAG1    ; READ BUFFER TO CLEAR READY BIT
@@ -149,25 +149,25 @@ CN.TYPE.PC:
         PUSH,NEXT/CN.TYPE.NUMBER        ;
 
         ;01-----------------------------;
-        M[TEMP5]_ZLIT0[20],STEPC_2,     ; TYPE 2 SPACES
+        M[TEMP5]_ZLIT0[20],STEPC_2,     ; TYPE 2 SPACES.
         PUSH,NEXT/CN.TYPE.CHAR          ;
 
-        ;10-----------------------------; SETUP TO TYPE HALT CODE
+        ;10-----------------------------; SETUP TO TYPE HALT CODE.
         R[TEMP7]_M[FPDOFFSET].RR.8      ; CN.TYPE.NUM WANTS # IN TEMP7
 =
 =000    ;000----------------------------;
-        M[TEMP1O] CONX(2),              ; SETUP # OF DIGITS TO TYPE.
-        PUSH,NEXT7CN.TYPE.NUMBER        ;
+        M[TEMP10]_CONX(2),              ; SETUP # OF DIGITS TO TYPE.
+        PUSH,NEXT/CN.TYPE.NUMBER        ;
 
         ;001----------------------------;
         RNUM_D_ZLIT0[0A],               ; CLEAR THE TEMPS
         PUSH,NEXT/CN.CLEAR.TEMPS        ;
 
         ;001----------------------------;
-        M[TEMP9]_ZLIT0[8]               ; SETUP DEFAULT SIZE 1O LONG
+        M[TEMP9]_ZLIT0[8]               ; SETUP DEFAULT SIZE TO LONG
 =
         ;-------------------------------;
-        R[TEMP9]_M[TEMP9],              ; SETUP SAVED SIZE 10 LONG
+        R[TEMP9]_M[TEMP9],              ; SETUP SAVED SIZE TO LONG
         NEXT/CN.SAVE.PSL                ;
 .TOC "  Console Command Parser          :  Type Console Prompt, Decode Command Chara
 
@@ -222,572 +222,572 @@ CN.PROMPT:
         WX.EQ.0?                        ;
 
 0FF7:   ;*********FORCE ADDRESS*********;CONSTRAIN TO BLOCK PREVI0US BRANCH
-        CRAR_ZLIT16[0C0],               ;LOAD CRAR F0R CLEARING HALT PENDING
+        CRAR_ZLIT16[0C0],               ;LOAD CRAR FOR CLEARING HALT PENDING.
         STACK FLAG?                     ;CHECK IF ATTEMPT RESTART/BOOT
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+=0      ;0------------------------------; KEEP MEMSCAR POINTING TO MME FOR
+        MEMSCAR_ZLIT24[0],              ; SWITCHING BETWEEN VIRTUAL AND PHYISCAL
+        NEXT/CN.PROMPT.10               ; FOR EXAMINES AND DEPOSITS.
+
+        ;1------------------------------; ATTEMPT RESTART/BOOT
+        RNUM_[1],CLEAR STACK FLAG,      ; CHECK BOOT ACTION SWITCH
+        FPS1?                           ; DO MICRO VERIFY, IF BOOTING
+=0000
+=0100   ;0100---------------------------; RESTART/BOOT
+        CONREGS_ZLIT16[40],             ; CLEAR HALT AND HALT PENDING.
+        NEXT/BO.ACTION_SWITCH           ;
+
+        ;0101---------------------------; RESTART/HALT
+        CONREGS_ZLIT16[40],             ; CLEAR HALT AND HALT PENDING.
+        NEXT/BO.RESTART_HALT            ;
+
+        ;0110---------------------------; BOOT
+        R[R5]_0,NEXT/BO.BOOT            ; CLEAR BOOT CONTROL FLAGS
+
+CN.PROMPT.10:
+        ;0111---------------------------; HALT
+        M[TEMP5]_ZLIT0[3E],STEPC_2,     ; TYPE PROMPT, > IS TYPED TWICE BY
+        PUSH,NEXT/CN.TYPE.CHAR          ; CN.TYPE.CHAR AND ONCE BY CN.GET.NEXT.
+
+CN.NEW.LINE:
+        ;1000---------------------------; TYPE CHAR IN TEMP5 AND CLEAR CHECKSUM
+        M[TEMP7]_Q_R[ZERO],             ; FOR APT AND CLEAR Q FOR DEFAULT ADDR.
+        PUSH,NEXT/CN.GET.NEXT           ; GET NEXT CHAR FROM CONSOLE INTO TEMP5.
+
+        ;1001---------------------------;
+        M[TEMP5]_ZLIT0[7],              ; NOTHING TO RUBOUT, RING BELL
+        NEXT/CN.NEW.LINE                ;
+
+        ;1010---------------------------;
+        CLEAR FLAG0,                    ; CLEAR FLAG TO START WITH BUF0
+        RNUM_D_ZLIT0[3]                 ; CLEAR BUFFERS AND BUFFER COUNTERS
+        PUSH,NEXT/CN.CLEAR.TEMPS        ;
+
+        ;1011---------------------------; CLEAR HALT CODE AND SET BIT TO
+        M[FPDOFFSET]_ZLIT28[8],         ; REGAIN CONTROL FROM MM AND IANDE
+        PUSH,NEXT/BO.COLD_START_FLAG    ; CLEAR COLD START FLAG.
+
+=1110   ;1110---------------------------;
+        MEMSCR_R[TEMP13]                ; REST0RE MME BEFORE EACH COMMAND
+=
+        ;-------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[45],      ; CHECK FOR 'EXAMINE' COMMAND
+        WX.EQ.0?                        ;
+
+=00     ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[44],      ; CHECK FOR 'DEPOSIT' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.D          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[108],            ; SETUP SWITCH FLAGS FOR F COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS AN EXAMINE.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[45],             ; SETUP TO ECHO RUBOUT OF 'E'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.D:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[48],      ; CHECK FOR 'HALT' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.H          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[110],            ; SETUP SWITCH FLAGS FOR D COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A DEPOSIT.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[44],             ; SETUP TO ECHO RUBOUT OF 'D'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.H:
+        ;00-----------------------------;
+        WB_M[TFMP5].XOR.ZLIT0[4E],      ; CHECK FOR +NEXT+ COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.N          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[12F],            ; SETUP SWITCH FLAGS FOR H COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A HALT.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[48],             ; SETUP TO ECHO RUBOUT OF 'H'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.N:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[53],      ; CHECK FOR 'START' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.S          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[13F],            ; SETUP SWITCH FLAGS F0R N COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A NEXT.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[4E],             ; SETUP TO ECHO RUBOUT OF 'N'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.S:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[43],      ; CHECK FOR 'CONTINUE' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.C          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[157],            ; SETUP SWITCH FLAGS FOR S C0MMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A START.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[53],             ; SETUP TO ECHO RUBOUT OF 'S'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.C:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[54],      ; CHECK FOR 'TEST' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.T          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[14F],            ; SFTUP SWITCH FLAGS FOR C COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A CONTINUE.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[43],             ; SETUP TO ECHO RUBOUT OF 'C'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.T:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[42],      ; CHECK FOR 'BOOT' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.B          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[1DF],            ; SETUP SWITCH FLAGS FOR T COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A TEST.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[54],             ; SETUP TO ECHO RUBOUT OF 'T'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.B:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[58],      ; CHECK FOR 'X' COMMAND
+        WX.EQ.0?,NEXT/CN.TRY.X          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_ZLIT0[07F],SET FLAG3,  ; SETUP SWITCH FLAGS FOR B COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A BOOT.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[42],             ; SETUP TO ECHO RUBOUT OF 'B'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.X:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[49],      ; CHECK FOR 'I'
+        WX.EQ.0?,NEXT/CN.TRY.I          ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[1A3],            ; SETUP SWITCH FLAGS FOR X COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS A TRANSFER.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[58],             ; SETUP TO ECHO RUBOUT OF 'X'.
+        NEXT/CN.NEW.LINE                ;
+=
+=00
+CN.TRY.I:
+        ;00-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[OD],      ; CHECK FOR <CR>
+        WX.EQ.0?,NEXT/CN.TRY.CR         ;
+
+        ;01-----------------------------;
+        M[TEMP6]_OLIT0[1BF],            ; SETUP SWITCH FLAGS FOR I COMMAND.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; PROCESS AN INITIALIZE.
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[49],             ; SETUP TO ECHO RUBOUT OF 'I'.
+        NEXT/CN.NEW.LINE                ;
+=
+=0
+CN.TRY.CR:
+        ;0------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[10],      ; CHECK FOR ^P
+        WX.EQ.0?,NEXT/CN.TRY.CNTRL.P    ;
+
+        ;1------------------------------;
+        NEXT/CN.PROMPT                  ; TYPE PROMPT IN RESPONSE TO A <CR>.
+=0
+CN.TRY.CNTRL.P:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; UNRECOGNIZED COMMAND RING BELL.
+        NEXT/CN.NEW.LINE                ;
+
+        ;1------------------------------;
+        PC_R[RTMPGPR].CONX(2),          ; RESTORE PC
+        NEXT/CN.TYPE.PC                 ; RESTART CONSOLE.
+.TOC "  Console Command Parser          : Command Parser"
+
+;*****************************************************************************
+;       Entry Points    CN.PARSE.COMMAND
+;
+;       Resources       TEMP0, TEMP1, TEMP5, TEMP6, FLAG0, FLAG3
+;
+;       Subroutines/External Labels
+;                       CN.GET.NEXT
+;                       CN.DO.COMMAND
+;                       CN.GET.SWITCH
+;                       CN.GET.BOOT.DEV
+;                       CN.GET.NUM.RUBOUT
+;*****************************************************************************
+
+=00
+CN.PARSE.COMMAND:
+        ;00-----------------------------;
+        PUSH,NEXT/CN.GET NEXT           ; CONTINUE PARSING E COMMAND.
+
+        ;01-----------------------------;
+        RETURN [+1]                     ;
+
+CN.PARSE.RECURSE
+        ;10-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[2F],      ; IS NEXT CHAR A '/'.
+        WX NE.0?                        ;
+=
+=0      ;0------------------------------;
+        NEXT/CN.PARSE SWITCHES          ; EVAULUATE THE SWITCH
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[20],      ; IS NEXT CHAR A ' '.
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------; NEXT CHAR IS A ' ', CHECK FOR BOOT
+        FLAG3?,NEXT/CN.BOOT.DEV         ; BOOT NEEDS SPECIAL HANDLING.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[0D],      ; IS NEXT CHAR A '<CR>'.
+        WX NE.0?                        ;
+
+=0      ;0------------------------------; <CR> TYPED, END OF LINE
+        SET MM.NOINT,                   ; SET TO BLOCK INTERRUPTS
+        WB_M[TEMP6].RR.4,               ; GO PR0CESS THE COMMAND, TEMP6 HAS
+        WB<5-0>?,NEXT/CN.DO.COMMAND     ; THE C0MMAND NUMBER
+
+        ;1------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; UNRECOGNIZED CHARACTER, RING BELL
+        NEXT/CN.PARSE.COMMAND           ;
+=0
+CN.PARSE.SWITCHES:
+        ;0------------------------------;
+        PUSH,NEXT/CN.GET.SWITCH         ; JUMP TO COMMON SWITCH ROUTINE.
+
+        ;1------------------------------;
+        NEXT/CN.PARSE.COMMAND           ; CATCH RUBOUT RETURN FROM CN.GET.SWITCH
+=0
+CN.BOOT.DEV:
+        ;0------------------------------; NOT BOOT COMMAND, INPUT ADDRESS.
+        WB_M[TEMP6].AND.CONX(4).        ; CHECK IF ADDRESS HAS ALREADY BEEN SET.
+        WX.EQ.0?,NEXT/CN.PARSE.ADDRESS  ;
+
+        ;1------------------------------;
+        M[TEMP0]_ZLIT0[3],              ; SETUP TO READ IN DEV NAME
+        NEXT/CN.GET.BOOT.DEV            ;
+=000
+CN.PARSE.ADDRESS:
+        ;000----------------------------;
+        WB_M[TEMP6].AND.ZLIT0[8],       ; CHECK IF DEPOSIT NEEDS DATA STILL.
+        WX.EQ.0?,NEXT/CN.PARSE.DATA     ;
+
+CN.PARSE.NUMBER:
+        ;001----------------------------;
+        M[TEMP6]_MB.OR.CONX(4),         ; INDICATE ADDRESS HAS BEEN SPECIFIED.
+        PUSH,NEXT/CN.GET.NUMBER         ; INPUT HEX NUMBER FROM CONSOLE.
+
+        ;010----------------------------;
+        M[TEMP6]_MB.ANDNOT CONX(4),     ; ALLOW NEW ADDRESS TO BE TYPED.
+        NEXT/CN.PARSE.RUBOUT.SPACE      ;
+
+        ;011----------------------------;
+        PUSH,NEXT/CN.PARSE.RECURSE      ; CONTINUE PARSING E RECURSIVELY.
+
+        ;100----------------------------;
+        PUSH,NEXT/CN.GET.NUM.RUB0UT     ; RUBOUT LAST DIGIT OF ADDRESS
+=110
+CN.PARSE.RUBOUT.SPACE:
+        ;110----------------------------;
+        M[TEMP5]_ZLIT0[20],             ; SETUP TO ECHO RUBOUT OF ' '.
+        NEXT/CN.PARSE.COMMAND           ; CONTINUE PARSING E COMMAND
+
+        ;111----------------------------;
+        NEXT/CN.PARSE.NUMBER            ; CONTINUE GETTING NUMBER
+=000
+CN.PARSE.DATA:
+        ;000----------------------------;
+        M[TEMP5]_ZLIT0[7],              ; EXAMINE OR DATA HAS ALREADY BEEN SET,
+        NEXT/CN.PARSE.C0MMAND           ; RING BELL.
+
+CN.PARSE.GET.DATA:
+        ;001----------------------------;
+        SET FLAG0,                      ; SET FLAG TO INDICATE USE BUF1.
+        M[TEMP6]_MB.OR.ZLIT0[8],        ; INDICATE DATA HAS BEENLSPECIEIED.
+        PUSH,NEXT/CN.GET.NUMBER         ; INPUT HEX NUMBER FROM CONSOLE.
+        ;010----------------------------;
+        M[TEMP6]_MB.ANDNOT.ZLIT0[8],    ; ALLOW NEW DATA TO BE TYPED.
+        NEXT/CN.PARSE.RUBOUT.DATA       ;
+
+        ;011----------------------------;
+        PUSH,NEXT/CN.PARSE.RECURSE      ; CONTINUE PARSING D RECURSIVELY.
+
+        ;100----------------------------;
+        FLAG0?,                         ; BRANCH OF BUF0 OR BUF1.
+        PUSH,NEXT/CN.GET.NUM.RUBOUT     ; RUBOUT LAST DIGIT OF DATA
+=110
+CN.PARSE.RUBOUT.DATA:
+        ;110----------------------------; CLEAR FLAG0 TO INDICATE BUF0
+        M[TEMP5]_ZLIT0[20],CLEAR FLAG0, ; SETUP TO ECHO RUBOUT OF ' '.
+        NEXT/CN.PARSE.COMMAND           ; CONTINUE PARSING D COMMAND
+
+        ;111----------------------------;
+        NEXT/CN.PARSE.GET.DATA          ; CONTINUE GETTING NUMBER
+.TOC "  Console Command Parser          :       Parse Device for Boot Command"
+
+;*****************************************************************************
+;       Entry Point     CN.GET.BOOT.DEV
+;
+;       Resources       TEMP0, TEMP1, FLAG3
+;
+;       Subroutines/External Labels
+;                       CN.GET.NEXT
+;                       CN.PARSE.CONT
+;
+;       This routine will save the next for characters from the terminal
+;       in_BUF0.  The only characters that are not put in the buffer are
+;       ^U and DELETE which have there usual function. That means control
+;       characters and <CR> will iust be put in the buffer.
+;*****************************************************************************
+=000
+CN.GET.BOOT.DEV:
+        ;000----------------------------;
+        M[TEMP1]_MB.RL.8,               ; PREPARE FOR NEXT BYTE.
+        PUSH,NEXT/CN.GET.NEXT           ;
+
+CN.GET.BOOT.DEV.05:
+        ;001----------------------------;
+        M[TEMPO]_MB+1,                  ; RUBOUT LAST CHARACTER
+        WB<1-0>.NE.0?,                  ; CHECK IF NO CHARACTERS TO RUBOUT
+        NEXT/CN.GET.BOOT.DEV.20         ;
+
+        ;010----------------------------;
+        R[TEMP1].SIZ_M[TEMP5],          ; PUT CHARACTER IN BUFFER.
+        SIZE[BYTE],                     ;                        "
+        NEXT/CN.GET.BOOT.DEV.10         ;
+
+        ;011----------------------------;
+        CLEAR FLAG3,                    ; INDICATE BOOT DEVICF HAS BEEN READ
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING_COMMAND.
+
+        ;100----------------------------;
+        SET FLAG3,                      ; INDICATE STILL READING BOOT DEVICE
+        M[TEMP1]_MB.RL.8                ; PREPARE TO RUBOUT LAST CHARACTER.
+=
+        ;-------------------------------;
+        M[TEMPO]_MB+1,                  ; RUBOUT LAST CHARACTER
+        NEXT/CN.GET.BOOT.DEV.25         ;
+CN.GET.BOOT.DEV.10:
+        ;-------------------------------;
+        M[TEMP0] MB-CONX(1),            ; DECREMENT COUNT OF CHARACTER TO FETCH
+        WB<31-30>?,NEXT/CN.GET.BOOT.DEV ;
+=0
+CN.GET.BO0T.DEV.20:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[20],             ; ENTIRE DEVICE NAME RUBBED OUT, PREPARE
+        NEXT/CN.PARSE.COMMAND           ; TO RUBOUT ' '.
+
+CN.GET.BOOT.DEV.25:
+        ;1------------------------------;
+        M[TEMP1]_MB.RR.16               ;
+
+        ;-------------------------------;
+        M[TEMP5]_R[TEMP1].RR 24,        ; LOAD CHARACTER TO RUBOUT
+        NEXT/CN.GET.BOOT.DEV            ;
+.TOC "  Console Command Parser          : Console Command Dispatch Table"'
+
+;*****************************************************************************
+;       Entry Point     CN.DO.COMMAND
+;
+;       Resources       TEMP1           Temporary for examine PSL
+;                       TEMP3           Temporary for NEXT and CONTINUE
+;                       TEMP0, MTEMP8, RTMPGPR, FLAG0, FLAG2, STEPC
+;       Subroutines/External Labels
+;               CN.DO.EXAMINE
+;                       CN.DO.DEPOSIT
+;                       CN.TYPE.PC
+;                       CN.DO.CONTINUE
+;                       CN.DO.START
+;                       CN.DO.BOOT
+;                       CN.E.PSL
+;                       CN.PROMPT
+;                       CN.DO.X
+;                       IN.INIT
+;                       MV.TEST
+;*****************************************************************************
+
+=110000
+CN.DO.COMMAND:
+        ;110000-------------------------; EXAMINE
+        WB_M[TEMPO],WX.NE.0?,           ; CHECK IF NEW ADDRESS WAS TYPED
+        NEXT/CN.DO.EXAMINE              ;
+
+        .11OOO1-------------------------; DEPOSIT
+        MEMSCR_M[TEMP8].RL.24,          ; SET MME ACCORDING TO SPACE SWITCH
+        FLAG0?,                         ; CHECK IF DATA HAS BEEN SPECIFIED.
+        NEXT/CN.DO.DEPOSIT              ;
+
+        .110010-------------------------; HALT
+        PC_R[RTMPGPR]+CONX(2),          ; RESTORE PC FOR TYPE OUT .
+        NEXT/CN.PROMPT                  ;
+
+        .110011-------------------------; NEXT
+        M[TEMP3]_ZLIT16[0C0],           ; SETUP TO CLEAR HALT AND SET HALT PEND
+        CLEAR FLAG2,                    ; CLEAR FLAG2 TO AVOID CONFLICT WITH APT
+        NEXT/CN.DO.CONTINUE             ; JOIN C0NTINUE
+
+        .110100-------------------------; CONTINUE
+        MFTEMP3]_ZLIT16[40],            ; SETUP TO CLEAR HALT AND HALT PENDING
+        CLEAR FLAG2,                    ; CLFAR FLAG2 T0 AVOID CONFLICT WITH APT
+        NEXT/CN.DO.CONTINUE             ;
+
+        .110101-------------------------; START
+        FLAG0?,SET FLAG0,               ; CHECK IF START ADDRESS HAS BEEN
+        NEXT/CN.DO.START                ; SPECIFIFD. SET FLAG0 TO CLEAR MME.
+=110111
+        ;110111-------------------------; BOOT
+        FLAG3?,                         ; CHECK IF DEVICE SPECIFIED.
+        NEXT/CN.DO.BOOT                 ; DO BOOT
+
+        ;111000-------------------------; EXAMINE SAVED COPY OF PSL
+        M[TEMP1]_R[TEMP12],             ;
+        NEXT/CN.E.PSL                   ;
+
+        ;111001-------------------------;
+        FLAG0?,NEXT/CN.DEPOSIT.PSL      ; CHECK IF DATA HAS BEEN SPECIFIED.
+
+        ;111010-------------------------; X COMMAND FOR APT TRANSFER
+        MEMSCAR_M[TEMP0]_0,             ; CLEAR A TEMP TO HOLD THE CHECKSUM.
+        NEXT/CN.DO.X                    ; PREPARE TO CLEAR MME.
+
+        ;111011-------------------------; INITIALIZE
+        SET FLAG2,                      ; SET FLAG TO SAY NOT POWER UP
+        PUSH,NEXT/IN.INIT               ;
+
+CN.SAVE.PSL:
+        ;111100-------------------------; RETURN FROM INITIALIZE
+        R[TEMP12]_PSL,                  ; SAVE PSL FOR NEXT AND CONTINUE
+        CLEAR FLAG2,NEXT/CN.RESET.STEPC ;
+
+        ;111101-------------------------; TEST
+        PUSH,NEXT/MV.TEST               ; DO MICRO VERIFY
+
+        ;111110-------------------------;
+        PC_R[RTMPGPR]+CONX(2),          ; RESTORE PC.
+        NEXT/MS.HALT.MICRO              ; RE INITIALIZE THE CONSOLE.
+
+0FE1:   ;*********FORCE ADDRESS*********;
+CN.RESET.STEPC
+        ;-------------------------------;
+        CONREGS_ZLIT16[90],             ; SET HALT AND HALT PENDING.
+        STEPC_2,                        ;
+        NEXT/MP.MTPR.RESET.STEPC        ;
+=
+.TOC "  Console Command Parser          :        EXAMINE ROUTINE"
+
+;*****************************************************************************
+;       Entry Point     CN.DO.EXAMINE
+;
+;       Output          TEMP7           Address to be typed by CN.TYPE.RESULT
+;                       RTEMP9          # of digits to type in CN.TYPE.RESULT
+;                       MTEMP10         Space char to type in CN.TYPE.RESULT
+;                       MDR             Input IPR # to MP.MFPR and hold result
+;                                       data to be typed by CN.TYPE.RESULT
+;
+;       Resources       MM.TEMP2        Save MDR when converting virtual to phy
+;                       DREG            Temporary
+;                       RNUM            Address GPR to be examined
+;                       LONLIT          Mask undefined bits from PSL
+;                       TEMP1. TEMP6, MTEMP8, RTEMP8, MTEMP9, RTEMP10
+;
+;       Subroutines/External Labels
+;                       CN.TYPE.RESULT
+;                       CN.TYPE.CHAR
+;                       CN.TYPE.DATA
+;                       MP.MFPR
+;
+;       This section processes all examines. MDR is either Ioaded from memory
+;       or from a GPR, for IPR's MP.MFPR is called to get the data into MDR.
+;       If a default address is to be used it is detected here and the new
+;       default address for the next examine/deposit is also calculated here.
+;*****************************************************************************
+
+=0
+CN.DO.EXAMINE
+        ;0------------------------------;
+        M[TEMP1]_R[TEMP10]              ; USE ADDRESS FROM PREVIOUS COMMAND.
+
+        ;1------------------------------;
+        VA_D_M[TEMP7]_R[TEMP1]          ; LOAD ADDRESS TO EXAMINE AND SAVE IT
+        ;-------------------------------; MOVE NEW SPACE SWITCH TO
+        R[TEMP8]_M[TEMP8],              ; SAVED SPACE SWITCH.
+        WB<1-0>?                        ; BRANCH ON SPACE SWITCH.
+
+=00     ;00-----------------------------;
+        M[TFMP10]_ZLIT0[50],            ; LOAD 'P' FOR CN.TYPE.RESULT
+        NEXT/CN.EXAMINE                 ;
+
+        ;01-----------------------------;
+        R[MM.TEMP2]_M[MDR],             ; SAVE MDR
+        PUSH,NEXT/CN.VIRT.TO.PHY        ; GET VIRTUAL ADDRESS INTO TEMP7
+
+        ;10-----------------------------;
+        RNUM_R[TEMP1],                  ; LOAD GPR ADDRESS
+        NEXT/CN.E.GPR                   ; DO EXAMINE OF GPR
+
+        ;11-----------------------------;
+        MDR_M[TEMP1],                   ; MOVE IPR # TO MDR FOR MP.MFPR
+        NEXT/CN.E.IPR                   ; DO EXAMINE OF IPR
+
+CN.EXAMINE:
+        ;-------------------------------;
+        MEMSCR_M[TEMP8].RL.24           ; SET MME ACCORDING TO SPACE SWITCH
+
+        ;-------------------------------; MOVE NEW SIZE SWITCH TO
+        R[TEMP9]_M[TEMP9],              ; SAVED SIZE SWITCH,
+        WB<5-0>?,NEXT/CN.EXAMINE.10     ; BRANCH ON SIZE.
+
+=0000
+CN.EXAMINE.10:
+=0010   ;0010---------------------------.
+        READ,SIZE[BYTE],                ;
+        R[TEMP10]_D+CONX(1)             ; UPDATE NEW DEFAULT ADDRESS
+
+        ;0011---------------------------;
+        MDR_M[MDR].RL.24,               ; LEFT JUSTIFY 2 DIGITS TO TYPE.
+        NEXT/CN.TYPE.RESULT             ;
+
+        ;0100---------------------------;
+        READ,SIZE[WORD],                ;
+        R[TEMP10]_D+CONX(2)             ; UPDATE NEW DEFAULT ADDRESS
+
+        ;0101---------------------------;
+        MDR_M[MDR].RL.16,               ; LFFT JUSTIFY 4 DIGITS TO TYPE.
+        NEXT/CN.TYPE.RESULT             ;
+
+=1000   ;1000---------------------------;
+        RFAD,SIZE[LONG],                ;
+        R[TEMP10]_D+C0NX(4),            ; UPDATE NEW DEFAULT ADDRESS
+        NEXT/CN.TYPE.RESULT             ;
+=
 
 
 
