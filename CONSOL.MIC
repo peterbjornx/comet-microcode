@@ -1824,98 +1824,98 @@ CN.EXAMINE.10:
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+.TOC "  Console Command Parser          :       CN.GET.NEXT (input character)"
+
+;*****************************************************************************
+;
+;       This routine gets one character at a time from the console and takes
+;       care of typing the '\'s that surround rubbed out characters.
+;       If the last character typed was a rubout it does a RETURN+1,
+;       if the last character typed was not a rubout it does a RETURN+2.
+;*****************************************************************************
+=0
+CN,GET.NEXT:
+        ;0------------------------------;
+        PUSH,NEXT/CN.GET.CHAR           ; GET NEXT CHARACTER INTO TEMP5.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[5F],      ; CHECK FOR RUBOUT.
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------; CHAR IS NOT RUBOUT
+        D_M[TEMP5],MM.NOINT?,           ; SAVE CHAR INCASE NEED TO TYPE '\'
+        NEXT/CN.GET.NEXT.NOT.RO         ; CHECK IF LAST CHAR WAS RUBOUT.
+
+        ;1------------------------------; CHAR IS RUBOUT.
+        MM.NOINT?                       ; CHECK IF LAST CHAR WAS RUBOUT.
+
+=0      ;0------------------------------; LAST CHAR WAS NOT A RUBOUT.
+        M[TEMP5]_ZLIT0[5C],SET MM.NOINT,; TYPE '\' TO INDICATE START OF RUBOUT.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;1------------------------------; LAST CHAR WAS ALSO A RUBOUT.
+        RETURN [+1]                     ; TAKE RUBOUT RETURN.
+=00
+CN.GET.NEXT.NOT.RO:
+        ;00-----------------------------;
+        RETURN [+2]                     ; TAKE NORMAL RETURN.
+
+        ;01-----------------------------;
+        M[TEMP5] ZLIT0[5C],             ; TYPE '\' TO INDICATE END OF RUBOUT.
+        CLEAR MM.NOINT,                 ; CLEAR RUBOUT FLAG
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;10-----------------------------;
+        M[TEMP5]_D,                     ; RESTORE CHAR FROM DREG.
+        RETURN [+2]                     ; TAKE NORMAL RETURN.
+=
+.TOC "  Console Command Parser          :       CN.TYPE.NUMBER"
+
+;*****************************************************************************
+;       Input           TEMP7           Number to be typed left justified
+;                       MTEMP10         Number of digits to type
+;
+;       Resources       TEMP5           Pass character to CN.TYPE.CHAR
+;
+;       Subroutines     CN.TYPE.CHAR
+;
+;       This routine will type 1-8 digits as specified by MTEMP10 starting
+;       with the leftmost nibble in TEMP7.
+;*****************************************************************************
+
+CN.TYPE.NUMBER:
+        ;-------------------------------;
+        M[TEMP7]_(R[TEMP7] MB).RL.4     ; PUT MOST SIGFICANT DIGIT IN LOW NIBBLE
+=0
+CN.TYPE.NUMBER.LOOP:
+        ;0------------------------------;
+        R[TEMP5]_M[TEMP7].NIBBLE,       ; EXTRACT DIGIT TO BE TYPED.
+        NEXT/CN.TYPE.NUMBER.CONVERT     ;
+
+        ;1------------------------------;
+        RETURN [+1]                     ; NUMBER HAS BEEN TYPED, N0RMAL RETURN.
+
+CN.TYPE.NUMBER.CONVERT:
+        ;-------------------------------;
+        WB_M[TEMP5]-ZLIT0[0A],          ; CHECK IF 0-9 0R A-F.
+        WB<31-30>?                      ;
+
+=01     ;01-----------------------------;
+        M[TEMP5]_MB+ZLIT0[37],          ; CONVERT A-F TO ASCII A-F.
+        NEXT/CN.TYPE.NUMBER.10          ;
+
+        ;11-----------------------------;
+        M[TEMP5]_MB+ZLIT0[30]           ; CONVERT 0-9 TO ASCII 0-9.
+=0
+CN.TYPE.NUMBER.1O:
+        ;0------------------------------;
+        M[TEMP7] (R[TEMP7] MB).RL.4,    ; PUT NEXT DIGIT IN LOW NIBBLE.
+        PUSH,NEXT/CN.TYPE.CHAR          ; TYPE THE DIGIT IN TEMP5.
+
+        ;1------------------------------;
+        M[TEMP10]_MB-CONX(1),           ; DECREMENT COUNT OF DIGITS IN NUMBER.
+        WX.EQ.0?,                       ; CHECK IF ANY MORE DIGITS.
+        NEXT/CN.TYPE.NUMBER.LOOP        ;
 .TOC "  Console Command Parser          ;       CN.TYPE.CHAR"
 ;****************************************************************************
 ;       CN.TYPE.CHAR    TYPE DIGIT STEPC # OF TIMES
