@@ -788,200 +788,200 @@ CN.EXAMINE.10:
         R[TEMP10]_D+C0NX(4),            ; UPDATE NEW DEFAULT ADDRESS
         NEXT/CN.TYPE.RESULT             ;
 =
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+CN.E.GPR:
+        ;-------------------------------;
+        R[TEMP7]_M[TEMP1].NIBBLE        ; SAVE GPR ADDRESS CLEARING IGNORED BITS
+
+        ;-------------------------------;
+        M[TEMP10]_ZLIT0[47]             ; LOAD 'G' FOR CN.TYPE.RESULT
+
+        ;-------------------------------;
+        MDR_R[GPR.R]                    ; MOVE SELECTED GPR TO MDR FOR TYPEING.
+
+906:    ;*********FORCE ADDRESS*********;
+CN.E.GPR.IPR:
+        ;-------------------------------;
+        M[TEMP9]_R[TEMP9],STEPC_2       ; IGNORE ANY SIZE SWITCH TYPED.
+
+        ;-------------------------------;
+        R[TEMP9]_0,DEC STEPC            ; LOAD # OF DIGITS TO TYPE FOR RESULT
+
+        ;-------------------------------;
+        R[TEMP10]_M[TEMP7]+CONX(1),     ; ADD 1 FOR NEW DEFAULT ADDRESS.
+        NEXT/CN.TYPE.RESULT             ;
+
+CN.E.IPR:
+        ;-------------------------------;
+        PSL_R[TEMP12]                   ; RESTORE PSL INCASE EXAMINING IPL
+
+        ;-------------------------------;
+        M[TEMP6] ZLIT0[0FF]             ; CLOBBER TO AVOID TYPEOUT IF ERROR.
+
+        ;-------------------------------;
+        R[TEMP7]_M[TEMP1]               ; SAVE IPR ADDRESS
+
+        ;-------------------------------;
+        M[TEMP1O]_ZLIT0[49],            ; LOAD '1' FOR CN.TYPE.RESULT
+        NEXT/MP.MFPR                    ; GO FETCH THE IPR
+
+CN.E.PSL:
+        ;-------------------------------;
+        LONLIT_[3020FF00]               ; LOAD MASK FOR UNDEFINED BITS.
+
+=0      ;0------------------------------;
+        MDR_M[TEMP1].ANDNOT.R[L0NLIT],  ; MOVE PSL INTO MDR FOR TYPEOUT
+        PUSH,NEXT/CN.TYPE.CHAR          ; TYPE <CR><LF>
+
+        ;1------------------------------;
+        R[TEMP9]_8,NEXT/CN.TYPE.DATA    ; LOAD NUMBER OF DIGIIS FOR TYPEOUT.
+.TOC "  Console Command Parser          :       DEPOSIT ROUTINE"
+
+;*****************************************************************************
+;       Entry Point     CN.DO.DEPOSIT
+;
+;       This section processes all deposits.  If no data has been entered it
+;       is detected here and the bell is rung.  If a default address is to
+;       be used it is detected here.  MP.MTPR is called to deposft into IPR's.
+;       The new default address is calculated and the size switch updated.
+;*****************************************************************************
+=0
+CN.DO.DEPOSIT:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; NO DATA TO DEPOSIT YET
+        NEXT/CN.PARSE.COMMAND           ; RING BELL
+
+        ;1------------------------------;
+        WB_M[TEMP0],WX.NE.0?            ; CHECK IF A NEW ADDRESS WAS SPECIFIED
+
+=0      ;0------------------------------; NO ADDRESS WAS SPECIFIED
+        M[TEMP1]_R[TEMP10]              ; USE ADDRESS FROM PREVIOUS COMMAND
+
+        ;1------------------------------;
+        R[TEMP8]_M[TEMP8],CLEAR FLAG3,  ; CLEAR FLAG3 TO AVOID APT COFLICT
+        WB<1-0>?                        ; UPDATE SAVED SPACE SWITCH AND BRANCH.
+
+=00     ;00-----------------------------;
+        VA_R[TEMP7]_M[TEMP1],           ; LOAD ADDRESS TO EXAMINE AND SAVE IT
+        NEXT/CN.DEPOSIT.PHY             ;
+
+        ;01-----------------------------;
+        VA_R[TEMP7]_M[TEMP1],           ; LOAD ADDRESS TO EXAMINE AND SAVE IT
+        NEXT/CN.DEPOSIT.PHY             ;
+
+        ;10-----------------------------;
+        RNUM_R[TEMP1],                  ; LOAD ADDRESS TO DEPOSIT IN GPR
+        NEXT/CN.DEPOSIT.GPR             ;
+
+        ;11-----------------------------; DEPOSIT INTO IPR
+        MDR_M[TEMP1],STEPC_2            ; MOVE IPR # TO MDR FOR MP.MTPR
+
+        ;-------------------------------;
+        PSL_R[TEMP12],DEC STEPC         ; RESTORE PSL INCASE DEPOSIT TO IPL.
+
+        ;-------------------------------; STEPC_0 FOR TBIA
+        R[TEMP10]_M[TEMP1].1.DEC STEPC  ; UPDATE DEFAULT ADDRESS
+
+        ;-------------------------------;
+        Q_M[TEMP3],NEXT/MP.MTPR         ;LOAD SOURCE DATA FOR MP.MTPR
+CN.DEPOSIT.PHY:
+        ;-------------------------------;
+        R[TEMP9]_M[TEMP9],              ;
+        WB<5-0>?,NEXT/CN.DEPOSIT.SIZE   ; UPDATE SAVED SIZE SWITCH AND BRANCH.
+=0000
+CN.DEPOSIT.SIZE:
+=0010   ;0010---------------------------;
+        WRITE M[TEMP3],SIZE[BYTE]       ; DO THE DEPOSIT
+
+        ;0011---------------------------;
+        R[TEMP10]_M[TEMP7]+CONX(1),     ; UPDATE NEW DEFAULT ADDRESS.
+        NEXT/CN.PROMPT                  ;
+
+        ;0100---------------------------;
+        WRITE M[TEMP3],SIZE[WORD]       ; DO THE DEPOSIT
+
+        ;0101---------------------------;
+        R[TEMP10]_M[TEMP7]+CONX(2),     ; UPDATE NEW DEFAUlT ADDRESS.
+        NEXT/CN.PROMPT                  ;
+
+=1000   ;1000---------------------------;
+        WRITE M[TEMP3],SIZE[LONG]       ; DO THE DEPOSIT
+=
+        ;-------------------------------;
+        R[TEMP10]_MLTEMP7]+CONX(4),     ; UPDATE NEW DEFAULT ADDRESS.
+        NEXT/CN.PROMPT                  ;
+
+CN.DEPOSIT.GPR:
+        ;-------------------------------;
+        R[TEMP10]_M[TEMP1]+CONX(1)      ;
+
+        ;-------------------------------;
+        R[GPR.R]_M[TEMP3],              ; DEPOSIT INTO GPR
+        NEXT/CN.PROMPT                  ;
+
+0BEC:   ;*********FORCE ADDRESS*********;
+CN.DEPOSIT.PSL:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; NO DATA TO DEPOSIT YET
+        NEXT/CN.PARSE.COMMAND           ; RING THE BELL
+
+0BED:   ;1------------------------------; DEPOSIT IN SAVED COPY OF PSL
+        R[TEMP12]_M[TEMP3],             ;
+        NEXT/CN.PROMPT                  ;
+.TOC "  Console Command Parser          :       START, NEXT, CONTINUE COMMANDS"
+
+;*****************************************************************************
+;       Entry Points    CN.DO.START, CN.CLEAR.HALT, CN.DO.CONTINUE
+;
+;       For START, this section loads PC and does INIT and then clears
+;       HALT and HALT PENDING and does an IRD1.
+;       For NEXT, (takes CN.DO.CONTINUE entry) HALT is cleared and
+;       HALT PENDING is set.
+;       For CONTINUE, HALT and HALT PENDING are both cleared.
+;*****************************************************************************
+
+CN.DO.CONTINUE
+        ;-------------------------------;
+        PSL_R[TEMP12],                  ; RESTORE SAVED PSL
+        NEXT/CN.RESTORE.PC              ;
+=00
+CN.DO.START:
+        ;00-----------------------------; NO ADDRESS HAS BEEN SPECIFIED.
+        M[TEMP3]_R[RTMPGPR]             ; USE CURRENT CONTENTS OF PC.
+
+        ;01-----------------------------;
+        R[RTMPGPR]_M[TEMP3],SET FLAG2,  ; MOVE NEW PC TO RTMPGPR, SET FLAG TO
+        PUSH,NEXT/IN.INIT               ; TELL INIT THIS IS NOT POWER UP.
+
+CN.CLEAR.HALT:
+        ;10-----------------------------;
+        M[TEMP3]_ZLIT16[40],            ; SETUP TO CLEAR HALT & HALT PENDING
+        CLEAR FLAG2                     ; CLEAR FLAG2 TO AVOID CONFLICT WITH APT
+=
+CN.RESTORE.PC:
+        ;-------------------------------;
+        PC_R[RTMPGPR],STEPC_2           ; LOAD NEW PC, STEPC NEEDS TO GET A 1.
+
+=0      ;0------------------------------;
+        MEMSCAR M[FPDOFFSET]_0,         ; PREPARE TO RESTORE MME, AND CLEAR
+        DEC STEPC,                      ; FPDOFFSET TO INDICATE NOT CONSOLE MODE
+        PUSH,NEXT/CN.TYPE.CHAR          ; STEPC = 1 TYPE <CR><LF>.
+
+        ;0------------------------------;
+        CRAR_ZLIT16[0C0],               ; LOAD ADDRESS OF HALT BIT.
+        FLAG0?,NEXT/CN.RESTORE.MME      ; CHECK IF INIT WAS DONE
+=00
+=01
+CN.IRD1:
+        ;01-----------------------------;
+        NEXT/BO.IRD1                    ; LEAVE CONSOLE
+
+CN.RESTORE.MME:
+        ;10-----------------------------;
+        MEMSCR_R[TEMP13]                ; INIT NOT DONE SO RESTORE MME
+
+        ;11-----------------------------;
+        CONREGS_M[TEMP3],               ; CLEAR HALT & POSSIBLY SET HALT PENDING
+        FPS3?,NEXT/CN.IRD1              ; LOOP UNTIL ACLO GOES AWAY.
 
 
 
