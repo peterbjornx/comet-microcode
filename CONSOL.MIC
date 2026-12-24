@@ -982,848 +982,848 @@ CN.RESTORE.MME:
         ;11-----------------------------;
         CONREGS_M[TEMP3],               ; CLEAR HALT & POSSIBLY SET HALT PENDING
         FPS3?,NEXT/CN.IRD1              ; LOOP UNTIL ACLO GOES AWAY.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+.TOC "  Console Command Parser                  BOOT COMMAND"
+
+;*****************************************************************************
+;
+;       Resources       R1      MBA address for booting
+;                       R2      UNIBUS I/O page address for booting
+;
+;       Subroutines     BO.BOOT
+;                       BO.BOOT_SUB
+;                       MV.TEST
+;
+;       This section processes a Boot command, if no device was specified
+;       control is simply passed to BO.BOOT. If a device was specified
+;       the device specification is parsed here to set up the MBA
+;       and UNIBUS I/O page addresses in R1 and R2 respectively, and the PC
+;       is loaded with the address of the appropriate boot rom.
+;*****************************************************************************
+
+=0
+CN.DO.BOOT:
+        ;0------------------------------;
+        MEMSCAR_ZLIT24[O],STEPC_6,      ; LOAD ADDRESS OF MME TO TURN IT OFF.
+        NEXT/CN.BOOT.WITH.DEV           ;
+
+        ;1------------------------------;
+        R[R5]_M[TEMP3],NEXT/BO.BOOT     ;
+
+CN.BOOT.WITH.DEV:
+        ;-------------------------------;
+        MEMSCR_0,DEC STEPC              ; TURN OFF MME
+
+        ;-------------------------------;
+        LONLIT_[0F20400]                ; LOAD ADDRESS OF FIRST BOOT ROM.
+
+        ;-------------------------------; STEPC=4
+        PC_R[LONLIT],DEC STEPC          ; USE XB FOR CHECKING FOR PROPER ROM.
+=0
+CN.BOOT.CHK.DEV:
+        ;0------------------------------;
+        WB_ZEXT(XB)-(R[TEMP1].RR.16) PC_PC+2, ; CHECK IF DEVICE NAME MATCHES.
+        SIGND CMP?,                     ;
+        NEXT/CN.BOOT.CHK.DEV.10         ;
+
+        ;1------------------------------;
+        M[TEMP7]_ZLIT24[33],STEPC_2,    ;
+        NEXT/CN.ERROR                   ; NO MATCH FOUND FOR BOOT DEVICE.
+=10
+CN.BO0T.CHK.DEV.10:
+        ;10-----------------------------;
+        PC_M[PC]+ZLIT0[0FE],            ; INCREMENT TO START OF NEXT ROM
+        DBZ STEPC?,NEXT/CN.BOOT.CHK.DEV ;
+
+        ;11-----------------------------;
+        PC_M[PC]-R[LONLIT]              ; SAVE OFFSET FOR ROM.
+
+        ;-------------------------------;
+        D_ZLIT16[0F3]                   ; SETUP BASE FOR LOADING R1 AND R2
+
+        ;-------------------------------;
+        RTEMP7_M[TEMP1].AND.ZLIT8[0FF]  ; ISOLATE DEVICE TYPE (A, B, C, OR D)
+
+        ;-------------------------------;
+        WB_M[TEMP7].XOR.ZLIT8[41],      ; CHECK IF DEVICE TYPE IS A
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP7].XOR.ZLIT8[42],      ; CHECK IF DEVICE TYPE IS B
+        WX.EQ.0?,NEXT/CN.BOOT.DEV.B     ;
+
+        ;1------------------------------;
+        M[TEMP8]_D-ZLIT8[80]            ; VALUL FOR R1
+
+        ;-------------------------------;
+        M[TEMP9]_D+ZLIT12[0CE],         ; VALUE FOR R2
+        NEXT/CN.BOOT.DEV.TYPE.OK        ;
+=0
+CN,BOOT.DEV.B:
+        ;0------------------------------;
+        WB_M[TEMP7].XOR.ZLIT8[43],      ; CHECK IF DEVICE TYPE IS C
+        WX.EQ.0?,NEXT/CN.BOOT.DEV.C     ;
+
+        ;1------------------------------;
+        M[TEMP8]_D-ZLIT8[60]            ; VALUE FOR R1
+
+        ;-------------------------------;
+        M[TEMP9]_D+ZLIT12[08E],         ; VALUE FOR R2
+        NEXT/CN.BOOT.DEV.TYPE.OK        ;
+=0
+CN.BOOT.DEV.C:
+        ;0------------------------------;
+        WB_M[TEMP7].XOR.ZLIT8[44],      ; CHECK IF DEVICE TYPE IS D
+        WX.EQ.0?,NEXT/CN.BOOT.DEV.D     ;
+
+        ;1------------------------------;
+        M[TEMP8]_D-ZLIT8[40]            ; VALUE FOR R1
+
+        ;-------------------------------;
+        M[TEMP9]_D+ZLIT12[04E],         ; VALUE FOR R2
+        NEXT/CN.BOOT.DEV.TYPE.OK        ;
+=0
+CN.BOOT.DEV.D:
+        ;0------------------------------;
+        M[TEMP7]_ZLIT24[34],STEPC_2,    ;
+        NEXT/CN.ERROR                   ; TYPE MUST BE A, B, C, OR D
+
+        ;1------------------------------;
+        M[TEMP8]_D-ZLIT8[20]            ; VALUE FOR R1
+
+        ;-------------------------------;
+        M[TEMP9]_D+ZLIT12[00E],         ; VALUE FOR R2
+        NEXT/CN.BOOT.DEV.TYPE.OK        ;
+
+CN.BOOT.DEV.TYPE.OK:
+        ;-------------------------------;
+        WB_M[TEMP1]-ZLIT0[41],          ; CHECK IF DEVICE NUMBER 0-9 OR A-F
+        SIGND CMP DEF?,SIZE[BYTE]       ;
+
+=01     ;01-----------------------------;
+        M[TEMP1]_MB+ZLIT0[9]            ; CORRECT LOW NIBBLE IF A-F
+
+        ;11-----------------------------;
+        R[R3]_M[TEMP1].NIBBLE           ; LOAD DEVICE NUMBER
+
+        ;--------------------------------
+        R[RTMPGPR]_M[PC]                ; SAVE OFFSET FOR NEW PC
+
+        ;--------------------------------
+        R[R1]_M[TEMP8]                  ; LOAD MBA ADDRESS
+
+        ;-------------------------------;
+        R[R2]_M[TEMP9]                  ; LOAD UNIBUS I/O PAGE ADDRESS
+
+=0      ;1-------------------------------
+        R[R5]_M[TEMP3],                 ; LOAD BOOT FLAGS
+        PUSH,NEXT/BO.BOOT_SUB           ;
+
+        ;1-------------------------------
+        R[RTMPGPR]_M[PC]+RB             ; LOAD NEW PC
+
+        ;--------------------------------
+        WB_RNUM,WB<0>?                  ; CHECK IF MICRO VERIFY IS DISABLED.
+
+=0      ;0------------------------------;
+        PUSH,NEXT/MV.TEST               ; DO MICR0 VERIFY.
+
+        ;1------------------------------;
+        SET FLAG0,NEXT/CN.DO.START      ;
+.TOC "  Console Command Parser          ;       X(binary load/unload)  COMMAND"
+
+;*****************************************************************************
+;
+;       Resources       TEMP1           Memory address to read/write from/to
+;                       TEMP3           Byte count
+;                       TEMP5           One byte send/receive buffer
+;                       TEMP6           Checksum of bytes sent
+;                       TEMP7           Checksum of bytes read
+;
+;       For operation of the X command refer to the Midrange Systems
+;       Console Language Specification under control of the VAX architecture
+;       group.
+;
+;       Briefly, the command bytes including the checksum byte should add
+;       to zero.  Likewise on a load/unload the bytes sent/received when
+;       added together including the checksum byte should total zero.
+;*****************************************************************************
+=0
+CN.DO.X:
+        ;0------------------------------;
+        MEMSCR_0,                       ; CLEAR MME
+        SET FLAG2,                      ; SET APT FLAG (RECEIVE BINARY MODE)
+        PUSH,NEXT/CN.GET.CHAR           ; GET CHECKSUM BYTE.
+
+        ;1------------------------------;
+        WB_M[TEMP7].AND.ZLIT0[0FF],     ;
+        WX.EQ.0?                        ; CHECK IF CHECKSUM IS ZERO
+
+=0      ;0------------------------------;
+        M[TEMP7]_ZLIT24[30],CLEAR FLAG2,; CHECKSUM ERROR
+        NEXT/CN.ERROR                   ;
+
+        ;1------------------------------;
+        STEPC_ZLITO[3]                  ; PREPARE TO SEND >>>
+
+=0      ;0------------------------------;
+        M[TEMP5]_ZLIT0[3E],             ; SEND >>>
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;1------------------------------;
+        WB_M[TEMP3].WB<31-3O>?          ; CHECK IF LOAD OR DUMP
+
+=01     ;01-----------------------------; X LOAD
+        VA_M[TEMP1]-ZLIT0[1],           ; LOAD ADDRESS FOR LOADING
+        NEXT/CN.X.LOAD                  ;
+
+        ;11-----------------------------; X DUMP
+        M[TEMP3]_MB.ANDNOT.ZLIT24[80]   ; CLEAR BIT 31 OF COUNT
+
+        ;-------------------------------;
+        PC_M[TEMP1]                     ; L0AD ADDRESS TO BEGIN DUMP
+        ;-------------------------------;
+        M[TEMP6]_R[ZERO],               ; ZERO OUT TRANSMIT CHECKSUM
+        NEXT/CN.X.DUMP.10               ;
+=000
+=001
+CN.X.DUMP:
+        ;001----------------------------;
+        R[TEMP5]_ZEXT(XB) PC_PC+1,      ; GET A BYTE FROM MEMORY TO SEND
+        PUSH,NEXT/CN.TYPE.CHAR          ; SEND IT.
+
+CN.X.DUMP.10:
+        ;010----------------------------;
+        M[TEMP3]_MB-1.WB<31-30>?,       ; DECREMENT CUUNT AND CHECK IF NEGATIVE
+        NEXT/CN.X.DUMP                  ;
+
+        ;011----------------------------;
+        R[TEMP5]_-M[TEMP6],             ; SEND COMPLIMENT OF CHECKSUM
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;100----------------------------;
+        CLFAR FLAG2,NEXT/CN.PR0MPT      ; CLEAR APT FLAG, GET NEXT COMMAND.
+=
+CN.X.LOAD:
+        ;-------------------------------;
+        M[TEMP7]_R[ZERO]                ; CLEAR CHECKSUM
+
+CN.X.LOAD.LOOP:
+        ;-------------------------------;
+        VA_M[VA]+CONX(1),               ; INCREMENT DESTINATION ADDRESS.
+        PUSH,NEXT/CN.GET.CHAR.NO.ECHO   ; GET NEXT BYTE
+
+        ;-------------------------------;
+        M[TEMP3]_MB-1,WB<31-30>?        ; DECREMENT COUNT AND CHECK IF NEGATIVE
+
+=01     ;01-----------------------------;
+        WRITE M[TEMP5],SIZE[BYTE],      ; LOAD 1 BYTE INTO MEMORY
+        NEXT/CN.X.LOAD.LOOP             ; LOOP BACK FOR MORE
+
+        ;11-----------------------------;
+        WB_M[TEMP7].AND.ZLIT0[0FF],     ; CHECK LOW BYTE OF CHECKSUM FOR ZERO
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        M[TEMP7]_ZLIT24[30],CLEAR FLAG2,; CHECKSUM ERROR
+        NEXT/CN.ERROR                   ;
+
+        ;1------------------------------;
+        M[TEMP7]_R[ZERO],CLEAR FLAG2,   ; CLEAR COMMAND CHECKSUM AND APT FLAG
+        NEXT/CN.PROMPT                  ;
+.TOC "  Console Command Parser          : General Console Routines"
+.TOC "  Console Command Parser          :       CN.TYPE.RESULT"
+
+;*****************************************************************************
+;       Entry points    CN.TYPE.RESULT
+;                       CN.TYPE.DATA
+;
+;       Input           MDR             Number to be typed
+;                       TEMP7           Address to be typed
+;                       RTEMP9          Number of digits in result
+;                       MTEMP10         Space indicator (P, V, I, G)
+;
+;       Jumping to CN.TYPE.RESULT wilf type the following:
+;
+;       <CR><LF>6 spaces<MTEMP10 byte 0>6 spaces<TEMP7>6 spaces<MDR>
+;
+;       Jumping to CN.TYPE.DATA will type the following:
+;
+;       6 spaces<MDR>
+;*****************************************************************************
+=000
+CN.TYPE.RESULT
+        ;000----------------------------;
+        M[TEMP5]_ZLIT0[0D],             ; TYPE <CR><LF>
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;001----------------------------;
+        M[TEMP5]_ZLIT0[20],STEPC_6,     ; TYPE 6 SPACES.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;010----------------------------;
+        R[TEMP5]_M[TEMP10],             ; TYPE SPACE INDICATOR (IE P,V,G,I)
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;011----------------------------;
+        M[TEMP5]_ZLIT0[20],STEPC_6,     ; TYPE 6 SPACES.
+        PUSH,NEXT/CN.TYP[.CHAR          ;
+
+        ;100----------------------------; ADDRESS IS ALREADY IN TEMP7
+        M[TEMP10]_ZLIT0[8],             ; SETUP # OF DIGITS FOR CN.TYPE NUMBER
+        PUSH,NEXT/CN.TYPE.NUMBER        ; TYPE NUMBER IN TEMP7.
+CN.TYPE.DATA:
+        ;101----------------------------;
+        M[TEMP5]_ZLIT0[20],STEPC_6,     ; TYPE 6 SPACES.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;110----------------------------; RTEMP9 IS # OF DIGITS IN RESULT.
+        M[TEMP10]_R[TEMP9]              ; SETUP # OF DIGITS FOR CN.TYPE.NUMBER
+=
+=0      ;0------------------------------;
+        R[TEMP7]_M[MDR],                ; LOAD RESULT NUMBER TO BE TYPED.
+        PUSH,NEXT/CN.TYPE.NUMBER        ;
+
+        ;1------------------------------;
+        R[TEMP9]_M[TEMP9],              ; UPDATE SAVED SIZE SWITCH FOR E/G.
+        NEXT/CN.PROMPT                  ; GET NEW COMMAND.
+.TOC "  Console Command Parser          :       CN.GET.SWITCH"
+
+;*****************************************************************************
+;
+;       This routine processes all switches for all commands.
+;
+;*****************************************************************************
+=00
+CN.GET.SWITCH:
+        ;00-----------------------------;
+        PUSH,NEXT/CN.GET.NEXT           ; GET THE NEXT CHAR FROM THE CONSOLE.
+
+        ;01-----------------------------;
+        M[TEMP5]_ZLIT0[2F],             ; SETUP TO ECHO RUBOUT OF '/'.
+        RETURN [+1]                     ;
+
+        ;10-----------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[50],      ; CHECK IF /P SWITCH
+        WX.NE.0?                        ;
+=
+=0      ;0------------------------------;
+        WB_M[TEMP6].AND.CONX(1),        ; CHECK IF SPACE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?.NEXT/CN.P.SWITCH       ; SPECIFIED.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[56],      ; CHECK IF /V SWITCH
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP6] AND.CONX(1),        ; CHECK IF SPACE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?,NEXT/CN.V.SWITCH       ; SPECIFIED.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[47],      ; CHECK IF /G SWITCH
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP6].AND.CONX(1),        ; CHECK IF SPACE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?,NEXT/CN.G.SWITCH       ; SPECIFIED.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[49],      ; CHECK IF /I SWIICH
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP6].AND CONX(1),        ; CHECK IF SPACE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?,NEXT/CN.I.SWITCH       ; SPECIFIED.
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[42],      ; CHECK IF /B SWITCH
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP6].AND.CONX(2),        ; CHECK IF SIZE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?,NEXT/CN.B.SWITCH       ; SPECIFIED.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[57],      ; CHECK IF /W SWITCH
+        WX.NE.0?                        ;
+
+=0      ;0-------------------------------
+        WB_M[TEMP6].AND.CONX(2),        ; CHECK IF SIZE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?,NEXT/CN.W.SWITCH       ; SPECIFIED.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR ZLIT0[4C],      ; CHECK IF /L SWITCH
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP6].AND.CONX(2),        ; CHECK IF SIZE SWITCH HAS ALREADY BEEN
+        WX.EQ.0?,NEXT/CN.L.SWITCH       ; SPECIFIED.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[58],      ; CHECK IF /X SWITCH
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP6].AND.ZLIT8[2],       ; CHECK IF /X SWITCH ALLOWED.
+        WX.EQ.0?,NEXT/CN.X.SWITCH       ;
+
+        ;1------------------------------; ASSUME /number IF NO OTHER MATCH
+        WB_M[TEMP6].AND ZLIT0[100],     ; CHECK IF /number SWITCH ALLOWED.
+        SET FLAG1,                      ; INDICATE FIRST DIGIT HAS BEEN READ
+        WX.EQ.0?,NEXT/CN.H.SWITCH       ;
+=0
+CN.P.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; SPACE SWITCH HAS ALREADY BEEN SET.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.CONX(1)          ; LOCK OUT OTHER SPACE SWITCHES.
+
+        ;-------------------------------;
+        MEMSCR_0                        ; TURN OFF MME FOR PHYSICAL EXAMINE.
+
+=0      ;0------------------------------;
+        M[TEMP8]_R[ZERO],               ; SET SPACE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING E COMMAND.
+
+        ;1------------------------------; P HAS BEFN RUBBED OUT.
+        M[TEMP8]_R[TEMP8]               ; RESTORE SAVED SPACE SWITCH VALUE.
+        ;-------------------------------;
+        MEMSCR_M[TEMP8].RL.24           ; RESTORE MME TO SAVED VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(1)      ; ALLOW NEW SPACE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[50],             ; SETUP TO ECHO RUBOUT OF P.
+        NEXT/CN.GET.SWITCH              ;
+=0
+CN.V.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; SPACE SWITCH HAS ALREADY BEEN SET.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.CONX(1)          ; LOCK OUT OTHER SPACE SWITCHES.
+
+        ;-------------------------------;
+        MEMSCR_-1                       ; TURN ON MME FOR VIRTUAL EXAMINE.
+
+=0      ;0------------------------------;
+        M[TEMP8]_ZLIT0[1],              ; SET SPACE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING E COMMAND.
+
+        ;1------------------------------; V HAS BEEN RUBBED OUT.
+        M[TEMP8]_R[TEMP8]               ; RESTORE SAVED SPACE SWITCH VALUE.
+
+        ;-------------------------------;
+        MEMSCR_M[TEMP8].RL.24           ; RESTORE MME TO SAVED VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(1)      ; ALLOW NEW SPACE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[56],             ; SETUP TO ECHO RUBOUT OF V.
+        NEXT/CN.GET.SWITCH              ;
+=0
+CN.G.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; SPACE SWITCH HAS ALREADY BEEN SET.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.0R.C0NX(1)          ; LOCK OUT OTHER SPACE SWITCHES.
+
+=0      ;0------------------------------;
+        M[TEMP8]_CONX(2),               ; SET SPACE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING E COMMAND.
+        ;1------------------------------; G HAS BEEN RUBBED OUT.
+        M[TEMP8]_R[TEMP8]               ; RESTORE SAVED SPACE SWITCH VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(1)      ; ALLOW NEW SPACE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[47],             ; SETUP TO ECHO RUBOUT OF G.
+        NEXT/CN.GET.SWITCH              ;
+=0
+CN.I.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; SPACE SWITCH HAS ALREADY BEEN SET.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.CONX(1)          ; LOCK OUT OTHER SPACE SWITCHES.
+
+=0      ;0------------------------------;
+        M[TEMP8]_ZLIT0[3],              ; SET SPACE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING E COMMAND.
+
+        ;1------------------------------; I HAS BEEN RUBBED OUT.
+        M[TEMP8]_R[TEMP8]               ; RESTORE SAVED SPACE SWITCH VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(1)      ; ALLOW NEW SPACE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[49],             ; SETUP TO ECHO RUB0UT OF I.
+        NEXT/CN.GET.SWITCH              ;
+=0
+CN.B.SWITCH:
+        ;0------------------------------; SIZE SWIICH HAS ALREADY BEEN SET.
+        WB_M[TEMP6].AND.ZLITO[100],     ; CHECK IF /number SWITCH ALLOWED.
+        SET FLAG1,                      ; INDICATE FIRST DIGIT HAS BEEN READ
+        WX.EQ.0?,NEXT/CN.H.SWITCH       ;
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.CONX(2)          ; LOCK OUT OTHER SIZE SWITCHES.
+
+=0      ;0-------------------------------
+        M[TEMP9]_CONX(2),               ; SET SIZE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING COMMAND.
+
+        ;1------------------------------; B HAS BEEN RUBBED OUT.
+        M[TEMP9]_R[TEMP9]               ; RESTORE SAVED SIZE SWITCH VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(2)      ; ALLOW NEW SIZE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[42],             ; SETUP TO ECHO RUB0UT 0F B.
+        NEXT/CN.GET.SWITCH              ;
+=0
+CN.W.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; SIZE SWITCH HAS ALREADY BEEN SET.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.CONX(2)          ; LOCK OUT OTHER SIZE SWITCHES.
+
+=0      ;0------------------------------;
+        M[TEMP9]_CONX(4),               ; SET SIZE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING COMMAND.
+
+        ;1------------------------------; W HAS BEEN RUBBED OUT.
+        M[TEMP9]_R[TEMP9]               ; RESTORE SAVED SIZE SWITCH VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(2)      ; ALLOW NEW SIZE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[57],             ; SETUP TO ECHO RUBOUT OF W.
+        NEXT/CN.GET.SWITCH              ;
+=0
+CN.L.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; SIZE SWITCH HAS ALREADY BEEN SET.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.CONX(2)          ; LOCK OUT OTHER SIZE SWITCHES.
+
+=0      ;0------------------------------;
+        M[TEMP9]_ZLIT0[8],              ; SET SIZE SWITCH.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING COMMAND.
+
+        ;1------------------------------; L HAS BEEN RUBBED OUT.
+        M[TEMP9]_R[TEMP9]               ; RESTORE SAVED SIZE SWITCH VALUE.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.CONX(2)      ; ALLOW NEW SIZE SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5].ZLIT0[4C],             ; SETUP TO ECHO RUBOUT OF L.
+        NEXT/CN.GET.SWITCH              ;
+=000
+CN.H.SWITCH:
+        ;000----------------------------;
+        M[TEMP5]_ZLIT0[7],CLEAR FLAG1,  ; H SWITCH NOT ALLOWED
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+CN.H.SWITCH.10:
+        ;001----------------------------;
+        FLAG1?,SET FLAG0,               ; CHECK IF CHAR HAS ALREADY BEFN READ
+        PUSH,NEXT/CN.GET.NUMBER         ; SET FLAG TO USE BUF1
+
+        ;010----------------------------;
+        M[TEMP5]_ZLIT0[2F],             ; SETUP TO ECHO RUBOUT OF '/'.
+        RETURN [+1]                     ;
+
+        ;011----------------------------;
+        M[TEMP6]_MB.OR.ZLIT0[100],      ; ALLOW ONLY 1 H SWITCH
+        PUSH,NEXT/CN.PARSE.RECURSE      ; CONTINUE PARSING COMMAND
+
+        ;100----------------------------;
+        M[TEMP6]_MB.ANDNOT.ZLIT0[100],  ; ALLOW NEW H SWITCH IF RUBBED OUT.
+        PUSH,NEXT/CN.GET.NUM.RUBOUT.1   ; RUBOUT LAST DIGIT OF NUMBER
+
+=110    ;110----------------------------;
+        M[TEMP5]_ZLIT0[2F],CLEAR FLAG1, ; SETUP TO ECHO RUBOUT OF '/'.
+        RETURN [+1]                     ;
+
+        ;111----------------------------;
+        CLEAR FLAG1,                    ; INDICATE NEXT CHARACTER HAS NOT BEEN
+        NEXT/CN.H.SWITCH.1O             ; READ.
+=0
+CN.X.SWITCH:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; X SWITCH NOT ALLOWED.
+        NEXT/CN.GET.SWITCH              ; RING BELL AND LOOK FOR NEW CHAR
+
+        ;1------------------------------;
+        M[TEMP6]_MB.OR.ZLIT8[2]         ; ALLOW ONLY 1 X SWITCH.
+
+=0      ;0------------------------------;
+        RNUM_1,                         ; DISABLE MICRO VERIFY FOR BOOT.
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING COMMAND.
+
+        ;1------------------------------; X HAS BEEN RUBBED OUT.
+        RNUM_0                          ; ENABLE MICRO VERIFY FOR BOOT.
+
+        ;-------------------------------;
+        M[TEMP6]_MB.ANDNOT.ZLIT8[2]     ; ALLOW NEW X SWITCH.
+
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[58],             ; SETUP TO ECHO RUBOUT OF X.
+        NEXT/CN.GET.SWITCH              ;
+.TOC "  Console Command Parser          ;       CN.GET.NUMBER"
+
+;*****************************************************************************
+;
+;       This routine gets a number from the console and loads it either into
+;       TEMP1 or TEMP3.
+;       Special handling of *, +, and P for addresses is also done here.
+;*****************************************************************************
+=000
+CN.GET.NUMBER:
+        ;000----------------------------;
+        PUSH,NEXT/CN.GET.NEXT           ; ECHO CHAR IN TEMP5 AND GET NEXT CHAR.
+
+        ;001----------------------------;
+        FLAG0?,                         ; RUBOUT FROM BUF0 OR BUF1?
+        PUSH,NEXT/CN.GET.NUM.RUBOUT     ;
+
+        ;010----------------------------;
+        WB_M[TEMP5]-ZLIT0[30],          ; CHECK IF CHAR IS ASCII 0-9
+        WB<31-30>?,NEXT/CN.GET.NUM.9    ;
+
+        ;011----------------------------; RETURN FROM CN.GET.NUM.RUBOUT
+        RETURN [+1]                     ; LAST DIGIT HAS BEEN RUBBED OUT.
+
+        ;100----------------------------; RETURN FROM CN.GET.NUM.RUBOUT
+        NEXT/CN.GET.NUMBER              ; SOME DIGITS REMAIN IN NUMBER.
+=
+=01
+CN.GET.NUM.9:
+        ;01-----------------------------;
+        WB_M[TEMP5]-ZLIT0[3A],          ; CHECK IF CHAR IS ASCII 0-9
+        WB<31-3O>?,NEXT/CN.GET.NUM.A    ;
+
+        ;11-----------------------------;
+        FLAG0?,NEXT/CN.GET.NUMBER.END   ; IF EMPTY BUFFER, RING BELL
+=01
+CN.GET.NUM A:
+        ;01-----------------------------;
+        WB_M[TEMP5]-ZLIT0[41],          ; CHECK IF CHAR IS ASCII A-F
+        WB<31-30>?,NEXT/CN.GET.NUM.F    ;
+CN.GET.NIBBLE:
+        ;11-----------------------------;
+        R[TEMP4]_M[TEMP5].NIBBLE,       ; DIGIT IS ASCII 0-9 SO JUST USE LOW NIB
+        FLAG0?                          ; CHECK IF BUF0 OR BUF1.
+=0
+CN.GET.NUM.OVFLW:
+        ;0------------------------------;
+        WB M[TEMP0].XOR.ZLIT0[8],       ; CHECK IF BUF0 IS ALREADY FULL
+        WX.NE.0?,NEXT/CN.GET.NUM.BUF0   ;
+
+        ;1------------------------------;
+        WB_M[TEMP2].XOR.ZLIT0[8],       ; CHECK IF BUF1 IS ALREADY FULL
+        WX.NE.0?                        ;
+
+=0      ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; BUF1 IS FULL. RING BELL
+        NEXT/CN.GET.NUMBER              ;
+
+        ;1------------------------------;
+        M[TEMP3]_R[TEMP4].OR.((RB MB).RL.4) ; PUT DIGIT IN BUF1
+
+        ;-------------------------------;
+        M[TEMP2]_MB+1,                  ; INCREMENT BUFCNT1
+        NEXT/CN.GET.NUMBER              ; GO GET ANOTHER DIGIT.
+=0
+CN.GET.NUM.BUF0:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; BUFO IS FULL, RING BELL
+        NEXT/CN.GET.NUMBER              ;
+
+        ;1------------------------------;
+        M[TEMP1]_R[TEMP4].OR.((RB MB).RL.4) ; PUT DIGIT IN BUF0
+
+        ;-------------------------------;
+        M[TEMP0]_MB.1,                  ; INCREMENT BUFCNT0
+        NEXT/CN.GET.NUMBER              ; GO GET ANOTHER DIGIT.
+=01
+CN.GET.NUM.F:
+        ;01-----------------------------;
+        WB_M[TEMP5]-ZLIT0[47],          ; IS CHAR ASCII A-F?
+        WB<31-30>?,NEXT/CN.GET.NUM.10   ;
+
+        ;11-----------------------------;
+        FLAG0?,NEXT/CN.GET.NUMBER.END   ; IF EMPTY BUFFER, RING BELL
+=01
+CN.GET.NUM.10:
+        ;01-----------------------------;
+        FLAG0?,NEXT/CN.GET.NUMBER.END   ; IF EMPTY BUFFFR, RING BELL
+
+        ;11-----------------------------;
+        R[TEMP4]_M[TEMP5].NIBBLE        ; DIGIT IS ASCII 0-9 SO JUST USE LOW NIB
+
+        ;-------------------------------;
+        M[TEMP4]_MB+ZLIT0[9],           ; ADJUST L0W NIB FOR ASCII A-F.
+        FLAG0?,NEXT/CN.GET.NUM.OVFLW    ; CHECK IF BUF0 OR BUF1.
+=0
+CN.GET.NUMBER.END:
+        ;0------------------------------;
+        WB_M[TEMP0],                    ; CHECK IF BUFCNT0 .EQ. O.
+        WX.EQ.0?,NEXT/CN.EMPTY.BUF      ;
+
+        ;1------------------------------;
+        WB_M[TEMP2],                    ; CHECK IF BUFCNT1 .EQ. O.
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        RETURN [+2]                     ; BUFFER IS NOT EMPTY, NORMAL RETURN.
+
+        ;1------------------------------;
+        M[TEMP5]_ZLIT0[7],              ; BUFFER IS EMPTY, NUMBER MUST HAVE
+        NEXT/CN.GET.NUMBER              ; AT LEAST 1 DIGIT, RING BELL.
+=0
+CN.EMPTY.BUF:
+        ;0------------------------------;
+        RETURN [+2]                     ; BUFFER IS NOT EMPTY, NORMAL RETURN.
+
+        ;1------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[2A],      ; CHECK IF '*'
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        WB_M[TEMP5].XOR.ZLIT0[50],      ; CHECK IF 'P' FOR PSL
+        WX.EQ.0?,NEXT/CN.GET.NUM.PSL    ;
+
+        ;1------------------------------;
+        WB_M[TEMP8],                    ; BRANCH ON IF P,V OR G,I SPACE.
+        WB<1-0>?                        ;
+
+=01     ;01-----------------------------; P OR V SPACE,
+        Q_R[TEMP9].SR.1,                ; GET AMOUNT TO ADJUST ADDRESS BY.
+        NEXT/CN.E.OR.D.STAR             ;
+
+        ;11-----------------------------; G OR I SPACE,
+        Q_ZLIT0[1]                      ; AMOUNT TO ADJUST ADDRESS BY IS 1.
+=0
+CN.E.OR.D.STAR:
+        ;0------------------------------;
+        R[TEMP10]_RB-Q,                 ; BACKUP ADDRESS
+        PUSH,NEXT/CN.PARSE.C0MMAND      ;
+
+        ;1------------------------------; RUBOUT
+        R[TEMP10]_RB+Q,NEXT/CN.RUB.STAR ; RESTORE DEFAULT ADDRESS
+CN.RUB.STAR:
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[2A] Q_0,         ; PREPARE TO ECHO RUBOUT OF  *'
+        NEXT/CN.GET.NUMBER              ; CLEAR Q FOR DEFAULT ADDRESS IF ^U
+=00
+CN.GET.NUM.PSL:
+        ;00-----------------------------; NOT PSL
+        WB_M[TEMP5].XOR.ZLIT0[2B],      ; CHECK IF '+'
+        WX.EQ.0?,NEXT/CN.GET.NUM.PLUS   ;
+
+        ;01-----------------------------;
+        M[TEMP6]_MB.OR.ZLIT0[80],       ; CHANGE E/D TO E/D PSL
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING COMMAND.
+
+        ;10-----------------------------;
+        M[TEMP6]_MB.ANDNOT.ZLIT0[80]    ; RESTORE TO NON PSL E/D
+=
+        ;-------------------------------;
+        M[TEMP5]_ZLIT0[50],             ; SETUP TO ECHO 'P'
+        NEXT/CN.GET.NUMBER              ;
+=00
+CN.GET.NUM.PLUS:
+        ;00-----------------------------;
+        M[TEMP5]_ZLIT0[7],              ; BUFFER IS EMPTY, NUMBER MUST HAVE
+        NEXT/CN.GET.NUMBER              ; AT LEAST 1 DIGIT, RING BELL.
+
+        ;01-----------------------------;
+        PUSH,NEXT/CN.PARSE.COMMAND      ; CONTINUE PARSING COMMAND
+
+        ;10-----------------------------;
+        M[TEMP5]_ZLIT0[2B],             ; PREPARE TO ECHO RUBOUT OF '+'
+        NEXT/CN.GET.NUMBER              ;
+=
+.TOC "  Console Command Parser          :       CN.GET.NUM.RUBOUT"
+
+;*****************************************************************************
+;
+;       This routine is used for rubbing out digits that have previously
+;       been loaded into TEMP1 or TEMP3.
+;*****************************************************************************
+=0
+CN.GET.NUM.RUBOUT:
+        ;0------------------------------;
+        R[TEMP5]_M[TEMP1].NIBBLE,       ; GET DIGIT FOR RUBOUT ECHO.
+        NEXT/CN.GET.NUM.RO.5            ;
+
+CN.GET.NUM.RUBOUT.1:
+        ;1------------------------------;
+        R[TEMP5]_M[TEMP3].NIBBLE        ; GET DIGIT FOR RUBOUT ECHO.
+
+        ;-------------------------------;
+        M[TEMP3]_MB.ANDNOT.ZLIT0[0F]    ;
+
+        ;-------------------------------;
+        M[TEMP3]_(MB R[TEMP3]).RR.4     ; THROW AWAY LAST DIGIT.
+
+        ;-------------------------------;
+        M[TEMP2]_MB-CONX(1),            ; DECREMENT BUFCNT1
+        WB<31-30>?                      ;
+
+=01     ;01-----------------------------;
+        WB_(M[TEMP5]+R[ZERO]).BCD,      ; SEPERATE O-9 AND A-F
+        BCD CHECK?,                     ;
+        NEXT/CN.GET.NUM.RO.BCD.CHK      ;
+
+        ;11-----------------------------;
+        M[TEMP2]_R[ZERO],               ; ZERO BUFCNT1
+        RETURN [+2]                     ; NO MORE T0 RUBOUT.
+
+CN.GET.NUM.RO.5:
+        ;-------------------------------;
+        M[TEMP1]_MB.ANDNOT.ZLIT0[0F]    ;
+
+        ;-------------------------------;
+        M[TEMP1]_(MB R[TEMP1]).RR.4     ; THROW AWAY LAST DIGIT.
+        ;-------------------------------;
+        M[TEMP0]_MB-CONX(1),            ; DECREMENT BUFCNT0
+        WB<31-30>?                      ;
+
+=01     ;01-----------------------------;
+        WB_(M[TEMP5]+R[ZERO]).BCD,      ; SEPERATE 0-9 AND A-F
+        BCD CHECK?,                     ;
+        NEXT/CN.GET.NUM.RO.BCD.CHK      ;
+
+        ;11-----------------------------;
+        M[TEMP0]_R[ZERO],               ; ZERO BUFCNTO
+        RETURN [+2]                     ; NO MORE TO RUBOUT.
+=0
+CN.GET.NUM.RO.BCD.CHK:
+        ;0------------------------------;
+        M[TEMP5]_MB+ZLIT0[30],          ; ASCII 0-9
+        RETURN [+3]                     ;
+
+        ;1------------------------------;
+        M[TEMP5]_MB+ZLIT0[37].          ; ASCII A-F
+        RETURN [+3]                     ;
 .TOC "  Console Command Parser          :       CN.GET.NEXT (input character)"
 
 ;*****************************************************************************
@@ -1975,228 +1975,228 @@ CN.TD.DEC.STEPC:
         DBZ STEPC?,NEXT/CN.TYPE.CHAR    ;NOT <CR> TYPE AGAIN OR FINISHED?
 
         ;1------------------------------;
-        M[TEMP5]_ZLITO[0A],             ;YES <CR> TYPE LINE FFFD
+        M[TEMP5]_ZLIT0[0A],             ;YES <CR> TYPE LINE FFFD
         NEXT/CN.TYPE.CHAR               ;NEXT TIME THRU CHAR=A NOT D(<CR>)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+.TOC "  Console Command Parser          :       CN.GET.CHAR"
+;****************************************************************************
+;       CN.GET.CHAR     GET NEXT CHAR OFF FLY
+;               INPUT                   TEMP5           OLD CHAR
+;                                       FLAG2           APT INTERFACE
+;                                       FLAG1           IN X CMD ONLY-BUT INTO
+;                                                       GNC1(2 INST BELONG TO X)
+;               OUTPUT                  TEMP5           NEW CHAR
+;                                       RTMP4           TEMP6 XORED INTO RTMP4
+;                                                       FOR APT INTERFACE
+;                                       MTMP11          GETS RESTORED IF CNTRL U
+;                                       RTMP9           GETS RESTORED IF CNTRL U
+;                                       TEMP1           GETS RESTORED TO VA IF U
+;               RESOURCES               STEPC           # OF X TO TYPE
+;                                       CRAR            NEED FOR STATUS.RECEIVE
+;               SUBROUTINES             CN.TYPE.CHAR
+;                                       IE.ICR.SERV     FOR CLOCK SERVICE
+;****************************************************************************
+=0
+CN.GET.CHAR:
+        ;0------------------------------;
+        STEPC_ZLIT0[1],PUSH,            ;TYPE TEMP5 ONCE
+        NEXT/CN.TYPE.CHAR               ;
+
+CN.GET.CHAR.NO.ECHO:
+        ;1------------------------------;
+        CRAR_ZLIT16[80],                ;CRAR GETS 2
+        NEXT7CN.IS.CHAR.READY           ;
+=00
+CN.IS.CHAR.READY
+        ;00-----------------------------;
+        M[TEMP5]_CONREGS,               ;TEMP5 GETS STATUS OF CRAR
+        TIMER?,                         ;TIMER NEEDS SERVICE?
+        NEXT/CN.CHECK.DONE              ;
+
+CN.GNC.CRAR.GETS.0:
+        ;01-----------------------------;
+        CRAR_ZLIT16[0],                 ;CRAR GETS 0
+        FPS3?,                          ;BIT 0 SET SAYS LOCKED
+        NEXT/CN.RECEIVE.CHAR            ;
+
+CN.CHECK.DONE:
+        ;10-----------------------------;
+        WB_M[TEMP5].AND.ZLIT16[80],     ;CHECK FOR DONE BIT
+        WX.NE.0?.                       ;
+        NEXT/CN.IS.CHAR.READY           ;
+
+        ;11-----------------------------;
+        M[MM.TEMPO]_TCSR.IICR,          ;TO CHARLIE'S SUBR FOR CLOCK
+        NEXT/IE.ICR.SERV.PUSH           ;CHARLIE RETURNS-1
+=10
+CN.RECEIVE.CHAR:
+        ;10-----------------------------;
+        M[TEMP5]_CONREGS,               ;TEMP5 GETS CHARACTER
+        NEXT/CN.ADJUST.CHAR             ;NOT LOCKED
+
+=11
+        ;11-----------------------------;
+        M[TEMP5]_CONREGS,               ; READ CONREGS TO CLEAR DONE BIT
+        NEXT/CN.TRY.CNTRL.P             ;LOCKED-RING THE BELL
+
+CN.ADJUST.CHAR:
+        ;-------------------------------;
+        M[TEMP5]_MB.RR.16,              ;ADJUST CHAR <7:0>
+        FLAG2?,                         ;APT INTERFACE?
+        NEXT/CN.STRIP.PAR               ;
+
+=0**
+CN.STRIP.PAR:
+        ;0**----------------------------;
+        M[TEMP5]_MB.AND.ZLIT0[7F],      ;STRIP PARITY  NO APT
+        NEXT/CN.IS.IT.LOWER.CASE        ;
+
+CN.APT.INT:
+        ;1**----------------------------;
+        M[TEMP5]_MB.AND.ZLIT0[0FF],     ;GET BYTE   APT
+        NEXT/CN.CHKSUM.CHK              ;
+
+CN.IS.IT.LOWER.CASE:
+        ;-------------------------------;
+        WB_M[TEMP5].AND.ZLIT0[40],      ;LOWER CASE IF WB NOT = 0
+        WX.EQ.0?                        ;
+
+=0
+        ;0------------------------------;
+        M[TEMP5]_MB.AND.ZLIT0[0DF]      ;LOWER CASE--STRIP 0UT BIT SO UPPER CASE
+
+        ;1------------------------------;
+        WB_M[TEMP5]-ZLIT0[15],          ;DOES TEMP5=CTRLU?
+        WX.EQ.O?
+
+0ECA:   ;*********FORCE ADDRESS*********;NOT ^U.
+        WB_M[TEMP5]-ZLIT0[10],          ;IS IS ^P?
+        WX.EQ.0?,NEXT/CN.CHKSUM.CHK     ;
+
+0ECB:   ;*********FORCE ADDRESS*********;
+        NEXT/CN.TYPE.CTRLU              ; ^U RUB LINE.
+=00
+CN.CHKSUM.CHK:
+        ;00-----------------------------;
+        M[TEMP7]_ZEXT(MB)+R[TEMP5],     ;TEMP5 ADDED INTO A BYTE OF TEMP5
+        SIZE[BYTE],                     ;ZERO EXTEND BY A BYTE
+        RETURN [1]                      ;NO NOT =^U OR ^P.
+
+CN.TYPE.CTRLU:
+        ;01-----------------------------;
+        M[TEMP5]_ZLIT0[5C],CLEAR FLAG1, ;TYPE / FOR CTRLU, CLEAR RUBOUT FLAG
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;10-----------------------------; CLEAR FLAG TO AVOID APT CONFLICT
+        M[TEMP8]_R[TEMP8],CLEAR FLAG3   ; RESTORE SAVED SPACE SWITCH
+=
+        ;-------------------------------;
+        R[TEMP10]_RB+Q                  ; RESTORE DEFAULT ADDRESS
+
+        ;-------------------------------;
+        M[TEMP9]_R[TEMP9],              ; RESTORE SAVED SIZE SWITCH
+        NEXT/CN.PROMPT                  ;
+.TOC "  Console Command Parser          :       CN.VIRT.TO.PHY"
+
+;****************************************************************************
+;       INPUT                   MDR             CONTENTS OF VA
+;                               VA              ADDRESS(VIRTUAL)
+;       OUTPUT                  VA                 "     "
+;                               MDR             CONTENTS OF VA
+;                               TEMP7           PHYSICAL ADDRESS
+;       RESOURCES               TEMPO           GETS 0'MDR
+;       SUBROUTINE              MM.GET.PTE
+;****************************************************************************
+
+=000
+CN.VIRT.TO.PHY:
+        ;000----------------------------;
+        PUSH,                           ;RET+6,+7
+        R[MM.TEMP3]_M[VA],              ;SAVE VA
+        WB<31-30>?,                     ;BUT INTO SUBROUTINE
+        NEXT/MM.GET.PTE                 ;GETS PAGE TABLE ENTRY
+
+=100
+        ;100----------------------------;
+        VA_M[TEMP7]_R[MM.TEMP3],        ;VA,TEMP7 GET VIRTUAL VA
+        NEXT/CN.RESTORE.TEMP7           ;GET VIRT ADDRESS INTO TEMP7
+
+        ;101----------------------------;
+        VA_M[TEMP7]_R[MM.TEMP3],        ;VA,TEMP7 GET VIRTUAL VA
+        NEXT/CN.RESTORE.TEMP7           ;GET VIRT ADDRESS INTO TEMP7
+
+        ;110----------------------------;
+        VA_M[TFMP7]_R[MM.TEMP3],        ;VA,TEMP7 GET VIRTUAL VA
+        NEXT/CN.RESTORE.TEMP7           ;GET VIRT ADDRESS INTO TEMP7
+
+        ;111----------------------------;
+        VA_M[TEMP7]_R[MM.TEMP3]         ;VA,TEMP7 GET VIRTUAL VA
+
+CN.RESTORE.TEMP7:
+        ;-------------------------------;
+        M[TEMP7]_MB.AND.ZLIT0[1FF]      ;TEMP7_9 BITS OF THE VIRTUAL ADDRESS
+
+        ;-------------------------------;
+        R[TEMP0]_ZEXT(M[MDR]),          ;TEMP0_0(16 BITS)'MDR(16 BITS)
+        SIZE[WORD]                      ;WORD SIZE
+
+        ;-------------------------------;
+        R[TEMP7]_RB.OR.(M[TEMP0].RL.9)  ;GET UPPER BITS
+
+        ;-------------------------------;
+        MDR_R[MM.TEMP2],                ;RESTORE MDR
+        RETURN [-1]                     ;RETURN-1
+.TOC "  Console Command Parser          :       CN.CLEAR.TEMPS"
+
+;****************************************************************************
+;****************************************************************************
+
+=01
+CN.CLEAR.TEMPS:
+        ;01-----------------------------;
+        R[TEMP.R]_0,                    ;
+        NEXT/CN.CLEAR.TEMPS.10          ;
+
+        ;11-----------------------------;
+        RNUM_0,                         ; ZERO INCASE BOOT WITHOUT /X
+        RETURN [+1]                     ;
+
+0A35:   ;*********FORCE ADDRESS*********;
+CN.CLEAR.TEMPS.10:
+        ;0------------------------------;
+        M[TEMP.R]_0,                    ;
+        PUSH,NEXT/MV.SET.CRAR           ; LOAD CRAR FOR SETTING HALT LATER.
+
+0A36:   ;1------------------------------;
+        RNUM_D_D-1,                     ;
+        WB<31-30>?,NEXT/CN.CLEAR.TEMPS  ;
+.TOC "  Console Command Parser          :       CN.ERROR"
+
+;****************************************************************************
+;****************************************************************************
+96C:    ;*********FORCE ADDRESS*********;
+CN.ERROR:
+        ;00-----------------------------;
+        M[TEMP5]_ZLIT0[0D],             ; TYPE <CR><LF>
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+96D:    ;01-----------------------------;
+        M[TEMP5]_ZLIT0[3F],             ; TYPE ?
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+96E:    ;10-----------------------------;
+        M[TEMP10]_CONX(2),              ; LOAD NUMBER OF DIGITS TO TYPE.
+        PUSH,NEXT/CN.TYPE.NUMBER        ; TYPE ERROR NUMBER
+
+96F:    ;11-----------------------------;
+        WB_M[TEMP6].AND.ZLIT0[0FO],     ; CHECK IF THIS WAS AN EXAMINE
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        CLEAR FLAG2,NEXT/CN.PROMPT      ; CLEAR APT FLAG JUST IN CASE.
+
+        ;1------------------------------;
+        M[TEMP10]_ZLIT0[3F],            ; TYPE ? AS SPACE CHARACTER TO INDICATE
+        NEXT/CN.TYPE.RESULT             ; ERROR. ON EXAMINE TYPE RESULT ANYWAY.
 
 
 
