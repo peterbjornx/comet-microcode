@@ -426,7 +426,7 @@ MISC/=<75:71>,.DEFAULT=10                       ;DEFINE MISC FUNCTIONS
         SET.FLAG0=8                             ;SET FLAG 0
         SET.FLAG1=9                             ;SET FLAG 1
         SET.FLAG2=0A                            ;SET FLAG 2
-        SFT.FLAG3=0B                            ;SET FLAG 3
+        SET.FLAG3=0B                            ;SET FLAG 3
         SET.MMNOINT=0C                          ;SET FLAG 4
         SET.STACKFLG=0D                         ;SET FLAG 5
 
