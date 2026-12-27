@@ -278,7 +278,7 @@ BO.INITIAL_READ:
 =100
 BO.WRITE_ZERO:
         ;100----------------------------;
-        Q_R[ZERO],WRITE,SIZE[L0NG],     ; WRITE O AND LEAVE IN Q FOR READ SUB
+        Q_R[ZERO],WRITE,SIZE[LONG],     ; WRITE O AND LEAVE IN Q FOR READ SUB
         PUSH,NEXT/BO.READ_SUB           ; CALL READ SUB  (RETURN -2)
 =
 =00
@@ -310,34 +310,109 @@ BO.WRITE_WALK0:
 
 BO.INIT_UBA_MAPS:
         ;-------------------------------;
-        M[FPDOFFSET]_ZLIT28[48],        ; (LAIM DISPATCH SLOT 4 ON MACH CHECK
+        M[FPDOFFSET]_ZLIT28[48],        ; CLAIM DISPATCH SLOT 4 ON MACH CHECK
         CLEAR FLAG0                     ; FLAG TO CONTROL LOOP EXECUTI0N
 
 7DE:    ;*********FORCE ADDRESS*********;
         ;-------------------------------;
-        MEMSCR_ZLIT24[0]                ; RE-ENABLE THE CACHE AFIER MEMORY TEST.
+        MEMSCR_ZLIT24[0]                ; RE-ENABLE THE CACHE AFTER MEMORY TEST.
 
         ;-------------------------------;
         LONLIT_[0F30800]                ; ADDRESS OF FIRST UBA
+BO.GET_UBI_MAP_ADDR:
+        ;-------------------------------;
+        VA_R[LONLIT] Q_D                ;
 
+        ;-------------------------------;
+        D_D+OLIT24[17F]                 ;
 
+        ;-------------------------------;
+        M[TEMP0]_ZLIT0[1F0]             ;
+17E0:   ;*********FORCE ADDRESS*********;
+BO.INIT_UBA_LOOP:
+        ;0------------------------------;
+        READ,SIZE[LONG],
+        NEXT/BO.WRITE_UBA_MAP
 
+17E1:   ;1********FORCE ADDRESS*********;
+        D_D.AND.0LIT24[17F],
+        NEXT/BO.INIT_UBA_LOOP
+=00
+BO.WRITE_UBA_MAP:
+        ;00-----------------------------;
+        WRITE,SIZE[LONG],D_D+ZLIT0[001] ;
 
 
+        ;01-----------------------------;
+        VA_VA+4,                        ;
+        CLKX/XTND,M[TEMP0]_MB-1,        ;
+        WX.EQ.0?,NEXT/BO.INIT_UBA_LOOP  ;
 
+BO.INIT_NEXT_UBE:
+        ;10-----------------------------;
+        LONLIT_[0F32800]                ;
+=
+        ;-------------------------------;
+        FLAG0?
 
+0826:   ;0********FORCE ADDRESS*********;
+        D_R[ZERO].OR.Q,
+        SET FLAG0,
+        NEXT/BO.GET_UBI_MAP_ADDR
 
+0827:   ;1********FORCE ADDRESS*********;
+        RETURN [-1D]
 
+0821:   ;1********FORCE ADDRESS*********;
+        R[SP]_M[TEMP5],
+        SET FLAG0,
+        PUSH,NEXT/BO.COLD_START_FLAG
 
+0824:   ;*********FORCE ADDRESS*********;
+        VA_M[TEMP5]+ZLIT8[0F8]          ;
 
+        ;-------------------------------;
+        M[TEMP1]_ZLIT0[100]             ;
 
+        ;-------------------------------;
+        LONLIT_[0F20400]                ;
+        ;-------------------------------;
+        PC_R[LONLIT]                    ;
+=0
+BO.TRANSFER_ROMS:
+        ;0------------------------------;
+        WRITE XB PC_PC+4,               ;
+        NEXT/BO.DEC_ROM_COUNT           ;
 
+        ;1------------------------------;
+        PC_M[TEMP5]+ZLIT8[0F8],         ;
+        RETURN [+1]                     ;
 
+BO.DEC_ROM_COUNT:
+        ;-------------------------------;
+        CLKX/XTND,VA_VA+4,              ;
+        M[TEMP1]_MB-ZLIT0[001],         ;
+        WX.EQ.0?,NEXT/BO.TRANSFER_ROMS  ;
 
+BO.READ_SUB:
+        ;-------------------------------;
+        READ,SIZE[LONG],                ;
+        M[FPDOFFSET]_ZLIT28[028]        ;
 
 
+=00
+=01
+        ;01-----------------------------;
+        WB_M[MDR].XOR.Q,                ;
+        WX.EQ.0?                        ;
 
+BO.RESTART_SEARCH1:
+        ;10-----------------------------;
+        VA_MTEMP0_VA.AND.OLIT0[000],    ;
+        NEXT/BO.RESTART_SEARCH2
 
+        ;11-----------------------------;
+        RETURN [-2]                     ;
 
 
 
@@ -345,88 +420,13 @@ BO.INIT_UBA_MAPS:
 
 
 
+BO.RESTART_SEARCH2:
+        ;-------------------------------;
+        VA_MTEMP0_D_VA+ZLIT8[002]       ;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        ;-------------------------------;
+        WB_M[VA].AND.ZLIT16[080],       ;
+        WX.NE.0?,NEXT/BO.START_SEARCH   ;
 .TOC    "       Boot                            : Find RPB Sub"
 
 ;*****************************************************************************
@@ -486,7 +486,7 @@ BO.CHECK_RESTART_ADDRESS:
 =0
 BO.CSUM_RESTART_ROUTINE:
         ;0------------------------------;
-        R[TEMPO]_M[MDR]+RB,             ; DO CHECKSUM
+        R[TEMP0]_M[MDR]+RB,             ; DO CHECKSUM
         NEXT/BO.DEC_CSUM_COUNTER        ;
 
         ;1------------------------------;
@@ -524,7 +524,7 @@ BO.READ_RESTART_ROUTINE:
 =0
 BO.CHECK_CHECKSUM:
         ;0------------------------------;
-        NEXT/B0.BAD_RPB                 ; CONTINUE LOOKING
+        NEXT/BO.BAD_RPB                 ; CONTINUE LOOKING
 
         ;1------------------------------;
         READ,SIZE[LONG],                ; CEI WARM START BIT
@@ -623,7 +623,7 @@ IN.PSL.LONLIT:
         PUSH,DEC STEPC,                 ;
         COMPLETE CPU BUS CYCLES,        ;AVOID MACHINE HANG CLEARING TB
         CRAR_ZLIT16[40],                ;CRAR GETS 1
-        NEXT/MP.MTPR.TBIA2O             ;NOW IF WE CONWRITE
+        NEXT/MP.MTPR.TBIA20             ;NOW IF WE CONWRITE
                                         ;WE WILL WRITE TO TXCS
 
         ;01-----------------------------;

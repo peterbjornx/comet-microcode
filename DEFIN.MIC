@@ -203,7 +203,7 @@ BUS/=<24:20>,.DEFAULT=7                 ;BUS FUNCTIONS
         WRITE.SEC=0A,   .VALIDITY=<V020>        ;WRITE SECOND REFERENCE
         WRITE.UL.SEC=0B,.VALIDITY=<V020>        ;WRITE.SEC. RELEASE LOCK SET BY "RD.LK".
 
-        PRB RD=1F,      .VALIDITY=<V24.25.70>   ;PROBE PTL IN TB FOR READ ACCESS AT ADDRESS IN VA.
+        PRB.RD=1F,      .VALIDITY=<V24.25.70>   ;PROBE PTL IN TB FOR READ ACCESS AT ADDRESS IN VA.
         PRB.RD.MODE=1E, .VALIDITY=<V24.25.70>   ;PRB.R USING WBUS<25:24> INSTEAD OF THE CURRENT MODE.
         PRB.RD.PTE=16,  .VALIDITY=<V023>        ;PROBE PTE IMAGE ON WBUS FOR READ ACCESS.
         PRB.RD.PTE.K=17,.VALIDITY=<V023>        ;PTE.R USING KERNEL MODE INSTEAD OF CURRENT MODE.
@@ -1072,7 +1072,7 @@ OS6/=<11:10>
         .SET/V009=<.EQL[<WCTRL/>,<WCTRL/GRANT>]>
         .SET/V010=<.OR[   <.AND[  <.EQL[<BUS/>,<BUS/PRB.RD.PTE>]>  ,  <.NEQ[<BUT/>,<BUT/UVCTR>]>  ]>,
                           <.CASE[<BUS/>]OF[0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]>   ]>
-        .SET/V011=<.OR[   <.AND[  <.EQL[<BUS/>,<BUS/PRB.RD>]>  ,  <.NEQ[<BUT/>,<bUT/UVCTR>]>  ]>,
+        .SET/V011=<.OR[   <.AND[  <.EQL[<BUS/>,<BUS/PRB.RD>]>  ,  <.NEQ[<BUT/>,<BUT/UVCTR>]>  ]>,
                           <.CASE[<BUS/>]OF[0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]>   ]>
 
 .TOC    "       Validity Checks                 : BUS vs MSRC Conflict States"
