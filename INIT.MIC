@@ -278,7 +278,7 @@ BO.INITIAL_READ:
 =100
 BO.WRITE_ZERO:
         ;100----------------------------;
-        Q_R[ZERO],WRITE,SIZE[LONG],     ; WRITE O AND LEAVE IN Q FOR READ SUB
+        Q_R[ZERO],WRITE,SIZE[LONG],     ; WRITE 0 AND LEAVE IN Q FOR READ SUB
         PUSH,NEXT/BO.READ_SUB           ; CALL READ SUB  (RETURN -2)
 =
 =00

@@ -792,7 +792,7 @@ WCTRL/=<30:25>,.DEFAULT=2                       ;WBUS CONTROL
 
                                                         ;MICRO SEQUENCER FUNCTIONS
         STEPC_WB=8                                              ;STEP COUNTER <- WBUS<4:0>
-        CM.TP FPD.F5.STEPC=0C,  .VALIDITY=<V080>                ;WBUS<31:30,27,5:0> <- PSL<CM,TP,FPD>, FLAG5, STEP COUNTER
+        CM.TP.FPD.F5.STEPC=0C,  .VALIDITY=<V080>                ;WBUS<31:30,27,5:0> <- PSL<CM,TP,FPD>, FLAG5, STEP COUNTER
         FLAGS_WB=18                                             ;STATUS FLAGS <- WBUS<5:0>
         CM.TP.FPD.FLAGS=1C,     .VALIDITY=<V080>                ;WBUS<31:30,27,5:0> <- PSL<CM.TP.FPD>, STATUS FLAGS
 

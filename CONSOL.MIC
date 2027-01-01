@@ -197,7 +197,7 @@ CN.TYPE.PC:
 ;                       BO.ACTION_SWITCH
 ;                       BO.RESTART_HALT
 ;
-;       This sect on types the console input prompt <CR><LF>'>>>' and
+;       This section types the console input prompt <CR><LF>'>>>' and
 ;       then checks the first character of the command line.
 ;       If a legal command character is typed TEMP6 is setup for that command
 ;       and control is passed to CN.PARSE.COMMAND which finishes parsing the
@@ -646,7 +646,7 @@ CN.DO.COMMAND:
         NEXT/CN.DO.DEPOSIT              ;
 
         ;110010-------------------------; HALT
-        PC_R[RTMPGPR]+CONX(2),          ; RESTORE PC FOR TYPE OUT .
+        PC_R[RTMPGPR]+CONX(2),          ; RESTORE PC FOR TYPE OUT.
         NEXT/CN.PROMPT                  ;
 
         ;110011-------------------------; NEXT
@@ -1180,7 +1180,7 @@ CN.DO.X:
         M[TEMP3]_MB.ANDNOT.ZLIT24[80]   ; CLEAR BIT 31 OF COUNT
 
         ;-------------------------------;
-        PC_M[TEMP1]                     ; LOAD ADDRESS TO BEGIN DUMP
+        PC_M[TEMP1]                     ; LOAD ADDRESS TO BEGIN DUMP.
         ;-------------------------------;
         M[TEMP6]_R[ZERO],               ; ZERO OUT TRANSMIT CHECKSUM
         NEXT/CN.X.DUMP.10               ;
