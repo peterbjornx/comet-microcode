@@ -247,9 +247,9 @@ MV.ERR.60E:
 ;       16 scratch pads that are driven onto the M-bus (the 8 dual ports are
 ;       tested twice).
 ;       First all 56 (not 64 since 8 are dual port) scratch pads are zeroed.
-;       Then starting with RTEMPO to RTEMP15(MM.TEMP1) each scratch pad is
+;       Then starting with RTEMP0 to RTEMP15(MM.TEMP1) each scratch pad is
 ;       checked for zero and then filled with ones, one bit at a time.
-;       This is repeated for GPRO to GPR15(RTEMPGPR), IPR0(KSP) to
+;       This is repeated for GPR0 to GPR15(RTEMPGPR), IPR0(KSP) to
 ;       IPR15(MM.TEMP4) and MTEMP8 to MTEMP15(SISR).
 ;
 ;***********************************************************************
@@ -260,7 +260,7 @@ MV.SP.TEST:
 =01
 MV.SP.ZERO:
         ;01-----------------------------;
-        R[TEMP.R]_0,MDR_0,              ; ZERO RTEMPO RTEMP15(MM TEMP1)
+        R[TEMP.R]_0,MDR_0,              ; ZERO RTEMP0 RTEMP15(MM TEMP1)
         NEXT/MV.SP.ZERO.GPR             ;
 
         ;11-----------------------------;
@@ -399,7 +399,7 @@ MV.SP.CHECK.MTEMPS:
         NEXT/MV.SP.MTEMP.ERROR          ;
 
         ;1------------------------------;
-        D_RNUM_D.ZLIT0[1],WB<5-0>?,     ; INCREMENT MTEMP ADDRESS AND CHECK
+        D_RNUM_D+ZLIT0[1],WB<5-0>?,     ; INCREMENT MTEMP ADDRESS AND CHECK
         NEXT/MV.SP.MTEMP.LOOP           ; IF DONE WITH MTEMPS
 =0
 MV.SP.MTEMP.ERROR:
@@ -409,1560 +409,939 @@ MV.SP.MTEMP.ERROR:
         ;1------------------------------;
         M[TEMP.R]_Q,DBZ STEPC?,         ; SET ANOTHER BIT IN MTEMP
         NEXT/MV.SP.CHECK.MTEMPS         ;
+.TOC "  MICRO VERIFY                    : SCRATCH PAD EXPLICIT ADDRESS TEST"
+
+;***********************************************************************
+;
+;       Resources       LONLIT          Constant 11111111
+;                       QREG    Temp to hold test value.
+;                       DREG            Hold register number for loading RNUM.
+;                       RNUM            Used for addressing scratch pads.
+;                       MTEMP8          Constant 11111111 for R-bus scratch pads
+;                                          {  0 - loading RTEMPs.
+;                       FLAG<1:O>          {  1 - loading GPRs.
+;                                          {  2 - not used.
+;                                          {  3 - loading MTEMP8 (end setup).
+;
+;       This section tests that the scratch pads can be addressed explicitly
+;       instead of using RNUM (ie MSRC/TEMP0 instead of MSRC/TEMP.R).
+;       First all R-bus scratch pads and MTEMP8 are loaded with their
+;       address in all 8 nibbles(ie RTEMP3=33333333, GPR14=EEEEEEEE).
+;       Then the registers with addresses O,1,2,4 and 8 are read explicitly.
+;       The dual ports are written only from RSRC but are read from both sides.
+;***********************************************************************
+
+MV.SP.EXPLICIT.ADR:
+        ;-------------------------------;
+        M[TEMP8]_R[LONLIT],             ; LOAD DECREMENT FOR RTEMP TESTS
+        CLEAR FLAG1,                    ;
+        NEXT/MV.SP.ADR.LP               ;
+
+=00
+MV.SP.RTEMP.ADR:
+        ;00-----------------------------;
+        R[TEMP.R]_Q_Q-M[TEMP8],         ; WRITE ADDRESS OF RTEMP TO ALL 8 NIBS
+        WX.EQ.0?,NEXT/MV.SP.ADR.LP      ;
+
+MV.SP.GPR.ADR:
+        ;01-----------------------------;
+        R[GPR.R]_Q_Q-M[TEMP8],          ; WRITE ADDRESS OF GPR TO ALL 8 NIBS
+        WX.EQ.0?,NEXT/MV.SP.ADR.LP      ;
+=11
+MV.SP.IPR.ADR:
+        ;11-----------------------------;
+        R[IPR.R]_Q_Q-M[TEMP8],          ; WRITE ADDRESS OF IPR TO ALL 8 NIBS
+        WX.EQ.0?,NEXT/MV.SP.ADR.LP      ;
+=0
+MV.SP.ADR.LP:
+        ;0------------------------------;
+        D_RNUM_D-ZLIT0[1],FLAG<1-0>?,   ; LOOP DECREMENTING RNUM TO WRITE
+        NEXT/MV.SP.RTEMP.ADR            ; ALL 16 RETMPS/GPRS/IPRS
+
+        ;1------------------------------; USE FLAGS TO MOVE FROM RTEMPS TO GPRS
+        FLAG<1-0>?                      ; TO IPRS THEN MTEMP8
+=00
+        ;00-----------------------------;
+        R[RTMPGPR]_D_Q_RNUM_-1,         ; TEST VALUE (8 NIBBLES OF ADDRESS)
+        SET FLAG0,                      ; SET FLAG TO TEST GPRS
+        NEXT/MV.SP.ADR.LP               ; LOOP BACK TO LOAD GPRS
+
+        ;01-----------------------------;
+        R[MM.TEMP4]_D_Q_RNUM_-1,        ; TEST VALUE (8 NIBBLFS OF ADDRESS)
+        SET FLAG1,                      ; SET FLAG TO TEST IPRS
+        NEXT/MV.SP.ADR.LP               ;
+
+=11     ;11-----------------------------;
+        M[TEMP8]_R[TEMP8]               ; PUT 88888888 IN MTEMP8
+
+        ;-------------------------------;
+        Q_R[LONLIT]                     ; PUT CHECK VALUE IN DREG=11111111
+
+        ;-------------------------------;
+        WB_M[TEMP0],WX.EQ.0?            ; MTEMP0 SHOULD BE 0
+
+=0      ;0------------------------------;
+        PC_ZLIT0[061],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP1].XOR.Q Q_Q.RL.1,     ; MTEMP1 SHOULD BE 11111111
+        WX.EQ.0?                        ; SHIFT FOR NEXT CHECK VALUE
+
+=0      ;0------------------------------;
+        PC_ZLIT0[062],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP2].XOR.Q Q_Q.RL.1,     ; MTEMP2 SHOULD BE 22222222
+        WX.EQ.0?                        ; SHIFT FOR NEXT CHECK VALUE
+
+=0      ;0------------------------------;
+        PC_ZLIT0[064],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP4].XOR.Q Q_Q.RL.1,     ; MTEMP4 SH0ULD BE 44444444
+        WX.EQ.0?                        ; SHIFT FOR NEXT CHECK VALUE
+
+=0      ;0------------------------------;
+        PC_ZLIT0[067],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP8].XOR.Q,WX.EQ.0?      ; MTEMP8 SHOULD BE 88888888
+=0      ;0------------------------------;
+        PC_ZLIT0[068],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_R[TEMP0],WX.EQ.0?            ; RTEMP0 SHOULD BE 0
 
+=0      ;0------------------------------;
+        PC_ZLIT0[091],NEXT/MV.ERROR     ;
 
+        ;1------------------------------;
+        WB_M[TEMP1].XOR.R[TEMP1],       ; RTEMP1 SHOULD BE 11111111
+        WX.EQ.0?                        ;
 
+=0      ;0------------------------------;
+        PC_ZLIT0[092],NEXT/MV.ERROR     ;
 
+        ;1------------------------------;
+        WB_M[TEMP2].XOR.R[TEMP2],       ; RTEMP2 SHOULD BE 22222222
+        WX.EQ.0?                        ;
 
+=0      ;0------------------------------;
+        PC_ZLIT0[094],NEXT/MV.ERROR     ;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        ;1------------------------------;
+        WB_M[TEMP4].XOR.R[TEMP4],       ; RTEMP4 SHOULD BE 44444444
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[097],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP8].XOR.R[TEMP8],       ; RTEMP8 SHOULD BE 88888888
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[098],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_R[KSP],WX.EQ.0?              ; IPR0 (KSP) SHOULD BE 0
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0A1],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP1].XOR.R[ESP],         ; IPR1 (ESP) SHOULD BE 11111111
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0A2],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP2].XOR.R[SSP],         ; IPR2 (SSP) SHOULD BE 22222222
+        WX.EQ.0?                        ;
+=0      ;0------------------------------;
+        PC_ZLIT0[0A4],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP4].XOR.R[ISP],         ; IPR4 (ISP) SHOULD BE 44444444
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0A7],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP8].XOR.R[P0BR],        ; IPR8 (P0BR) SHOULD BE 88888888
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0A8],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_R[R0],WX.EQ.0?               ; R0 SHOULD BE 0
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0C1],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP1].XOR.R[R1],          ; R1 SHOULD BE 11111111
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0C2],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP2].XOR.R[R2],          ; R2 SHOULD BE 22222222
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0C4],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP4].XOR.R[R4],          ; R4 SHOULD BE 44444444
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0C7],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WB_M[TEMP8].XOR.R[R8],          ; R8 SHOULD BE 88888888
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0C8],NEXT/MV.ERROR     ;
+.TOC "  MICRO VERIFY                    : SCRATCH PAD DUAL PORT ADDRESS TEST"
+
+;***********************************************************************
+;
+;       Resources       DREG            Hold register number for loading RNUM.
+;                       RNUM            Used for addressing TEMPs in a loop.
+;
+;       Output          PC              Error code if error exit.
+;
+;       This section checks that if the dual ports are written from the
+;       'M' side then they can be read from the 'R' side.  Other tests have
+;       done partial implicit testing of writing from the 'R' side and
+;       reading from the 'M' side.
+;       The 8 dual ports are written with 0-7 using SPW/MLONG and
+;       MSRC/TEMP.R.  They are then read and checked using RSRC/TEMP.R.
+;***********************************************************************
+
+MV.SP.DUAL.PORT:
+        ;1------------------------------;
+        D_RNUM_ZLIT0[07]                ;
+=01
+MV.SP.DUAL.PORT.WRT:
+        ;01-----------------------------;
+        M[TEMP.R]_D,                    ; LOAD REGISTER WITH ADDRESS
+        NEXT/MV.SP.DUAL.PORT.LP         ;
+
+        ;11-----------------------------;
+        D_RNUM_ZLIT0[7],                ; LOOP OVER 8 DUAL PORTS
+        NEXT/MV.SP.DUAL.PORT.READ       ;
+
+MV.SP.DUAL.PORT.LP:
+        ;-------------------------------;
+        D_RNUM_D-ZLIT0[1],SIZE[LONG],   ;
+        SIGND CMP DEF?,                 ; DECREMENT REGISTER ADDRESS AND LOOP
+        NEXT/MV.SP.DUAL.PORT.WRT        ;
+=01
+MV.SP.DUAL.PORT.READ:
+        ;01-----------------------------;
+        WB_D.XOR.R[TEMP.R],WX.EQ.0?,    ; READ DUAL P0RT ON R BUS AND CHECK
+        NEXT/MV.SP.DUAL.PORT.CHK                ;
+
+        ;11-----------------------------;
+        D_RNUM_ZLIT0[0],                ; PREPARE TO RESTORE GPRS
+        NEXT/MV.RESTORE.GPRS            ;
+=0
+MV.SP.DUAL.PORT.CHK:
+        ;0------------------------------;
+        PC_ZLIT0[0CE],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        D_RNUM_D-ZLIT0[1],              ;
+        SIGND CMP DEF?,SIZE[LONG],      ; DECREMENT REGISTER ADDRESS AND LOOP
+        NEXT/MV.SP.DUAL.PORT.READ       ;
+.TOC "  MICRO VERIFY                    : RESTORE GPRS"
+
+;***********************************************************************
+;
+;       INPUT           VA MUST BE 100(HEX)
+;
+;       This section restores GPR1-5 and RTMPGPR which all contain values
+;       used by the boot and/or console code.
+;       They had been previously saved in CACHE locations 100-114(hex).
+;***********************************************************************
+
+MV.RESTORE.GPRS:
+        ;-------------------------------;
+        STEPC_ZLIT0[10]                 ; RESTORE ALL 16 GPRS.
+
+MV.RESTORE.GPR.10:
+        ;-------------------------------;
+        READ,SIZE[LONG],VA_VA+4,        ;
+        DBZ STEPC?                      ;
+
+=0      ;0------------------------------;
+        R[GPR.R]_M[MDR],                ;
+        NEXT/MV.RESTORE.GPR.LP          ;
+
+        ;1------------------------------;
+        R[RTMPGPR]_M[MDR],              ;
+        NEXT/MV.XB.TEST                 ; GO TO NEXT TEST.
+
+MV.RESTORE.GPR.LP:
+        ;-------------------------------;
+        D_RNUM_D+ZLIT0[1],              ;
+        NEXT/MV.RESTORE.GPR.10          ;
+.TOC "  MICRO VERIFY                    ; XB, IR, AND OSR TEST"
+
+;***********************************************************************
+;
+;       Resources       STEPC           Loop counter for floating 1.
+;                       TEMP0           Test pattern for XB<31:0>.
+;                       TEMP1           Test pattern for XB<63:32>.
+;                       VA              Used to write test pattern to cache.
+;                       MICRO-STACK     Clobbered by MV.CHECK.XB if error exit.
+;
+;       Output          PC              Error code if error exit.
+;
+;       Subroutines     MV.CHECK.XB
+;
+;       This section floats a 1 in a field of O's through all 64 bits of the XB
+;       and the IR and OSR. The IR and OSR are tested with the low 2 bytes
+;       of the XB each time the XB is tested.  This results in the IR and
+;       OSR being tested redundantly with many O's but uses very little code.
+;       The test pattern (1 in a field of 0's) is floated through TEMP0
+;       and TEMP1 each time calling MV.CHECK.XB which write TEMP0 and TEMP1
+;       to the cache then source the data through the XB to check it.
+;***********************************************************************
+
+MV.XB.TEST:
+        ;-------------------------------;
+        M[TEMP1]_ZLIT0[0]               ; SETUP TO LOOP 32 TIMES, XB<63:32>=0
+
+        ;-------------------------------;
+        M[TEMP0]_ZLIT0[1]               ; SETUP TO FLOAT A 1 THRU XB<31:0>
+=00
+MV.XB.TEST.LOOP1:
+        ;00-----------------------------;
+        VA_ZLIT0[0],                    ; TEST PATTERN IS WRITTEN AT 0.
+        PUSH,NEXT/MV.CHECK.XB           ;
+
+        ;01-----------------------------;
+        M[TEMP0]_ZLIT0[0],      ; SETUP TO LOOP 32 TIMES, XB<31:O>=0
+        NEXT/MV.XB.TEST.HIGH.BITS       ;
+
+        ;10-----------------------------;
+        M[TEMP0]_MB.RL.1,WB<0>?,        ; FLOAT A 1 THRU XB<31:0>
+        NEXT/MV.XB.TEST.LOOP1           ;
+=
+MV.XB.TEST.HIGH.BITS:
+        ;-------------------------------;
+        M[TEMP1]_ZLIT0[1]               ; SETUP TO FLOAT A 1 THRU XB<63:32>
+=00
+MV.XB.TEST.LOOP2:
+        ;00-----------------------------;
+        VA_ZLIT0[0],                    ; TEST PATTERN IS WRITTEN AT 0.
+        PUSH,NEXT/MV.CHECK.XB           ;
+
+        ;01-----------------------------;
+        NEXT/MV.XB.PC.TEST              ;
+
+        ;10-----------------------------;
+        M[TEMP1]_MB.RL.1,WB<0>?,        ; FLOAT A 1 THRU XB<63:32>
+        NEXT/MV.XB.TEST.LOOP2           ;
+=
+.TOC "  MICR0 VERIFY                    :       MV.CHECK.XB"
+
+;***********************************************************************
+;
+;       Inputs          TEMP0           Test pattern for XB<31:0>.
+;                       TEMP1           Test pattern for XB<63:32>.
+;                       VA              Must be zero.
+;                       ****THE CMI SHOULD BE DISABLED OR MEMORY WILL BE WRITTEN
+;
+;       Resources       MDR             Clobbered as side effect.
+;                       PC              Used to source XB and to load IR and OSR
+;                       TEMP7           Used to hold TEMP0<15:8> for testing OSR
+;
+;       0utput          PC              Frror code if error exit.
+;                       MICRO-STACK     Clobbered if error exit.
+;                       VA              Result of compare if error exit.
+;
+;       This subroutine writes TEMP0 and TEMP1 into the first 64 bits of the
+;       cache, then points PC to 0 to fill the XB and compares the XB with
+;       TEMP0 and TEMP1.  It then points PC to 0 and uses IRD1TEST to load
+;       IR and OSR and compares them with TEMP0<7:0> and TEMP0<15:8>.
+;       In order for main memory to not be changed, the calling routine must
+;       make sure that the CMI is disabled.
+;
+;***********************************************************************
+=0
+MV.CHECK.XB:
+        ;0------------------------------;
+        R[TEMP7]_M[TEMP0],              ; SAVE INPUT IN A TEMP
+        WRITE,SIZE[LONG],               ; WRITE PATTERN FOR XB<31:0> TO CACHE
+        PUSH,NEXT/MV.STALL.FOR.CACHE    ;
+
+        ;1------------------------------;
+        M[TEMP7]_MB.AND.ZLIT8[0FF],     ; ISOLATE 2ND BYTE FOR TESTING OSR.
+        VA_VA+4                         ;
+
+=0      ;0------------------------------;
+        WRITE M[TEMP1],SIZE[LONG],      ; WRITE PATTERN FOR XB<63:32> TO CACHE.
+        PUSH,NEXT/MV.FILL.XB            ; LET XB PRE-FETCH COMPLETELY.
+
+        ;1------------------------------;
+        VA_XB.XOR.R[TEMP0] PC_PC+4,     ; CHECK XB<31:0>
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0F1],NEXT/MV.ERROR     ; ERROR IN XB<31:0>
+
+        ;1------------------------------;
+        VA_XB.XOR.R[TEMP1] PC_PC+4,     ; CHECK XB<63:32>
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[0F2],NEXT/MV.ERROR     ;ERROR IN XB<63:32>
+        ;1------------------------------;
+        PC_ZLIT0[0]                     ; TO WAIT FOR XB TO FINISH PRE-FETCHING
+
+        ;-------------------------------; NEXT ADDRESS MUST BE IN 0-1K
+        IRD1TEST                        ; LOAD IR AND OSR
+
+.REGION/IRD1.R1L,IRD1.R1H
+=1111
+        ;-------------------------------;
+        MDR_ZEXT(IR)                    ;
+
+.REGION/MV.R1L,MV.R1H/MV.R2L,MV.R2H/MV.R3L,MV.R3H
+        ;-------------------------------;
+        VA_M[MDR]-R[TEMP0],             ; CHECK IR AGAINST TEST PATTERN<7:0>
+        SIGND CMP?,SIZE[BYTE]           ;
+
+=10     ;10-----------------------------; ERROR IN IR
+        PC_ZLIT0[0F4],NEXT/MV.ERROR     ;
+
+        ;11-----------------------------;
+        MDR_ZEXT(OSR),                  ;
+        R[TEMP7]_RB.RR.8                ; ROTATE TEST PATTERN<15:8> TO <7:0>
+
+        ;-------------------------------;
+        VA_M[MDR].XOR.R[TEMP7],         ; CHECK OSR AGAINST TEST PATTERN<15:8>
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------; ERROR IN OSR
+        PC_ZLIT0[0F7],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        PC_ZLIT0[0],                    ; ZERO FOR MV.XB.PC.TEST
+        RETURN [+2]                     ; TEST OK
+.TOC "  MICRO VERIFY                    :       MV.FILL.XB"
+
+;***********************************************************************
+;
+;       Input           VA              Must be between 3 and 2O
+;
+;       Output          VA              0
+;                       PC              0
+;                       XB              Cache from VA to VA+7
+;
+;       This subroutine is used to point the PC to zero, and wait for the
+;       XB to finish pre-fetching, this is done to make sure all 64 bits of
+;       the XB are tested and not just the first 32 bits.
+;***********************************************************************
+
+MV.FILL.XB:
+        ;-------------------------------;
+        MDR_0                           ; STALL FOR CACHE WRITE TO FINISH.
+
+        ;-------------------------------;
+        PC_ZLIT0[0]                     ; P0INT PC TO TEST PATTERN TO FILL XB
+=0
+MV.XB.WAIT:
+        ;0------------------------------;
+        VA_M[VA]-ZLIT0[1],              ; WAIT FOR XB TO FINISH PRE-FETCHING
+        WX.EQ.0?,NEXT/MV.XB.WAIT        ;
+
+        ;1------------------------------;
+        RETURN [+1]                     ;
+.TOC "  MICRO VERIFY                    ; XB, PC_PC+ISIZE TEST"
+
+;***********************************************************************
+;
+;       Resources       LONLIT          Used to generate test patterns
+;                       TEMP0           Test pattern for 1st 32 bits of istream
+;                       TEMP1           Test pattern for 2nd 32 bits of istream
+;                       VA              Used to load test patterns into cache.
+;
+;       Output          PC              Error code if error exit.
+;                       VA              Result of bad compare if error exit.
+;
+;       Subroutines     MV.CHECK.XB
+;
+;       This section tests the auto incrementing of the PC when fetching istream
+;       data.  A byte, a worg, a longword, and then another byte are fetched
+;       from the XB and checked, Ietfing PC be incremented automatically.
+;***********************************************************************
+
+MV.XB.PC.TEST:
+        ;-------------------------------;
+        LONLIT_[0AA55330F]              ; LOAD TEST PATTERN
+
+        ;-------------------------------;
+        M[TEMP0]_R[LONLIT]              ; LOAD 32 BITS OF TES PATTERN
+
+        ;-------------------------------;
+        M[TEMP1]_R[LONLIT].NOT          ; LOAD SEC0ND 32 BITS OF TEST PATTERN
+
+=0*     ;0*-----------------------------; LOAD PATTERN INTO XB.  THE CHECK HERE
+        PUSH,NEXT/MV.CHECK.XB           ; IS A SIDE EFFECT OF LOADING.
+
+        ;1*-----------------------------;
+        VA_ZEXT(XB)-R[TEMP0] PC_PC+1,   ; CHECK SOURCING OF 1 BYTE
+        SIGND CMP?                      ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[111],NEXT/MV.ERROR     ; ERROR SOURCING FIRST BYTE
+
+        ;1------------------------------;
+        R[TEMP0]_M[TEMP0].RR.8          ; SHIFT PATTERN FOR CHECKING.
+
+        ;-------------------------------;
+        VA_ZEXT(XB)-R[TEMP0] PC_PC+2,   ; CHECK INCREMENT OF PC BY 1 AND
+        SIGND CMP?                      ; SOURCING OF A WORD
+
+=10     ;10-----------------------------; ERROR SOURCING 2 BYTES OR
+        PC_ZLIT0[112],NEXT/MV.ERROR     ; ERROR INCREMENTING PC BY 1
+
+        ;11-----------------------------;
+        LONLIT_[0AACCF0AA]              ; L0AD CHECK PATTERN
+        ;-------------------------------;
+        VA_XB.XOR.R[LONLIT] PC_PC+4,    ; CHECK INCREMENT OF PC BY 2 AND
+        WX.EQ.0?                        ; SOURCING OF AN UNALIGNED LONGWORD.
+
+=0      ;0------------------------------; FRROR SOURCING AN UNALIGNED LONGWORD
+        PC_ZLIT0[114],NEXT/MV.ERROR     ; OR ERROR INCREMENTING PC BY 2.
+
+        ;1------------------------------;
+        VA_ZEXT(XB).XOR.(R[TEMP0].RR.8) PC_PC+1 ; CHECK INCREMENT OF PC BY 4
+
+        ;-------------------------------;
+        VA_ZEXT(M[VA]),SIZE[BYTE],      ; CHECK RESULT OF PREVIOUS COMPARE
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[117],NEXT/MV.ERROR     ; ERROR INCREMENTING PC BY 4
+.TOC "  MICRO VERIFY                    : DSIZE TEST"
+
+;***********************************************************************
+;
+;       Input           VA              Must be zero.
+;
+;       Resources       RNUM            Used to address MTEMPs.
+;                       DREG            Used to load RNUM when loading MTEMPs.
+;                       MTEMP0,1,2,4,8  Used to check loading of RNUM.
+;                       TEMP3           Used to hold instruction dependent size.
+;
+;       Output          PC              Error code if error exit.
+;                       VA              Result of bad compare if error exit.
+;
+;       This section uses the fact that the DSIZE ROM for the HALT instruction
+;       is filled with BYTE, WORD, LONG, QUAD, WORD, LONG, to test that the
+;       ROM is properly accessed and that the DSIZE latch is working.
+;       It also tests that RNUM gets loaded with the register number portion
+;       of the operand specifier when OSR is loaded.  This is all done by
+;       loading IR with an IRD1TEST and then loading OSR and RNUM using
+;       BUT/LOD.INC.BRA which will grab a byte at a time from the istream and
+;       load the DSIZE latch with the next size out of the DSIZE ROM.
+;***********************************************************************
+
+MV.DSIZE.TEST:
+        ;1------------------------------;
+        LONLIT_[72615000]               ; LOAD TEST PATTERN
+
+=0      ;0------------------------------;
+        WRITE R[LONLIT],SIZE[LONG],     ; WRITE HALT AND FIRST 3 OPERAND SPECS.
+        PUSH,NEXT/MV.STALL.FOR.CACHE    ;
+
+        ;1------------------------------;
+        LONLIT_[00A09884],VA_VA+4       ; LOAD REMAINING TEST PATTERN
+
+        ;-------------------------------;
+        WRITE R[LONLIT],SIZE[LONG]      ; WRITE REMAINING 3 OPERAND SPECIFIERS
+
+        ;-------------------------------;
+        D_RNUM_ZLIT0[8],MDR_0           ;
+
+MV.DSIZE.SETUP:
+        ;-------------------------------; (PC WILL GET 0 WHEN DONE)
+        PC_M[TEMP.R]_D,WX.EQ.0?         ; L0AD MTEMPS FOR CHECKING RNUM
+
+=0      ;0------------------------------;
+        D_RNUM_D-ZLIT0[1],              ; DECREMENT RNUM AND LOOP
+        NEXT/MV.DSIZE.SETUP             ;
+
+        ;1------------------------------; NEXT ADDRESS MUST BE IN 0-1K
+        IRD1TEST                        ; L0AD IR AND OSR
+
+.REGION/IRD1.R1L,IRD1.R1H
+=1111   ;1111---------------------------;
+        NEXT/MV.DSIZE.FIRST             ; LOAD IR WITH 0, 0SR WITH 50.
+.REGION/MV.R1L,MV.R1H/MV.R2L,MV.R2H/MV.R3L,MV.R3H
+=1111
+MV.LOAD.DSIZE:
+        ;1111---------------------------;
+        M[TEMP3]_CONX.SIZ,SIZE[IDEP],   ;
+        RETURN [+1]                     ; GET INST. DEPENDENT SIZE FROM ROM.
+=0
+MV.DSIZE.FIRST:
+        ;0------------------------------; IRD COUNT IS 0
+        PUSH,NEXT/MV.LOAD.DSIZE         ; LOAD DSIZE ROM (BYTE) INTO TEMP3.
+
+        ;1------------------------------;
+        VA_M[TEMP3].XOR.ZLIT0[1],       ; CHECK IF DSIZE IS BYTE
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[121],NEXT/MV.ERROR     ; ERROR READING DSIZE ROM.
+
+        ;-------------------------------;
+        VA_M[TEMP.R].XOR.ZLIT0[0],      ; CHECK THAT RNUM IS 0.
+        WX.EQ.0?                        ;
+
+=00     ;00-----------------------------;
+        PC_ZLIT0[122],NEXT/MV.ERROR     ; ERROR LOADING RNUM.
+
+        ;01-----------------------------; IRD COUNT IS 1
+        LOD INC BRA?,                   ; LOAD OSR WITH 61, REG DEFERRED R1
+        PUSH,NEXT/MV.LOAD.DSIZE         ; AND LOAD DSIZE ROM (WORD) INTO TEMP3.
+
+        ;10-----------------------------;
+        VA_M[TEMP3].XOR.ZLIT0[2],       ; CHECK IF DSIZE IS WORD
+        WX.EQ.0?                        ;
+=
+=0      ;-------------------------------;
+        PC_ZLIT0[124],NEXT/MV.ERROR     ; ERROR READING DSIZE ROM.
+.TOC "  MICRO VERIFY                    : PARITY CHECKERS TEST"
+
+;***********************************************************************
+;
+;       Resources       FPDOFFSET       Used to get control back from mach check
+;                       VA              Used for addressing cache and TB.
+;                       TEMP1           Temp for memory status/control regs
+;
+;       Output          PC              Error code if error exit.
+;                       VA              Result of bad compare if error exit.
+;
+;       This section uses special micro code functions to write bad parity in
+;       the Cache and in both sides of the Translation BUffer. The location with
+;       the bad parity is then referenced and a micro trap should occur.
+;       FPDOFFSET is setup so the machine check micro code will return to this
+;       test and then the memory/status bits are checked to verify that the
+;       error was properly detected. Also a special control store location
+;       with bad parity is referenced which should get micro trapped with
+;       the test again regaining control because of FPDOFFSET.
+;***********************************************************************
+MV.PARITY.TEST:
+        ;1------------------------------; **** MAY NOT BE NEEDED ??????
+        M[FPDOFFSET]_ZLIT28[18],        ; SETUP TO RETURN FROM MACHINE CHECK.
+        CLEAR FLAG0                     ; CLEAR FLAG0 FOR CACHE PARITY.
+
+        ;-------------------------------; **** MAY NOT BE NEEDED ??????
+        VA_ZLIT0[0]                     ; BE SURE VA HAS A GOOD ADDRESS
+.TOC "  MICRO VERIFY                    :       CACHE PARITY TEST"
+
+MV.CACHE.PARITY:
+        ;-------------------------------;
+        WRITE,FORCE CACHE PARITY        ;
+
+        ;-------------------------------; HOLD TO ALLOW CACHE WRITE TO COMPLETE
+        MDR_0,FORCE CACHE PARITY        ;
+
+        ;-------------------------------;
+        READ,SIZE[LONG]                 ;
+
+=00     ;00-----------------------------;
+        PC_ZLIT0[181],MB_M[MDR],        ; SOURCE MDR TO FORCE MACHINE CHECK.
+        NEXT/MV.ERROR                   ; THIS MICRO WORD SHOULD GET TRAPPED.
+
+        ;01-----------------------------; LOAD ADDRESS OF MACHINE CHECK
+        MEMSCAR_ZLIT24[8],              ; ERROR SUMMARY REGISTER.
+        PUSH,NEXT/MV.GET.CLEAR.MEMSCR   ; READ IT INTO TEMP1 AND CLEAR IT.
+
+        ;10-----------------------------; MACHINE CHECK ERROR SUMMARY REGISTER
+        VA_M[TEMP1].XOR.ZLIT24[08],     ; SHOULD SAY BUS ERROR.
+        WX.EQ.0?                        ;
+=
+=00     ;00-----------------------------;
+        PC_ZLIT0[182],NEXT/MV.ERROR     ; BAD MACHINE CHECK ERROR SUMMARY REG.
+
+        ;01-----------------------------;
+        MEMSCAR_ZLIT24[4],              ; LOAD ADDRESS OF CACHE ERROR REG.
+        PUSH,NEXT/MV.GET.CLEAR.MEMSCR   ; READ IT INTO TEMP1 AND CLEAR IT.
+
+        ;10-----------------------------; CACHE ERROR REGISTER
+        VA_M[TEMP1].XOR.ZLIT24[0D],     ; SHOULD SAY TAG AND DATA ERROR AND HIT.
+        WX.EQ.0?                        ;
+=
+=0      ;0------------------------------;
+        PC_ZLIT0[184],NEXT/MV.ERROR     ; BAD CACHE ERROR REGISTER.
+.TOC "  MICRO VERIFY                    :       TB GROUP O PARITY TEST"
+
+MV.TB.GRP0.PARITY:
+        ;1------------------------------;
+        MEMSCAR_ZLIT24[0]               ; LOAD ADDRESS OF MME BIT.
+
+        ;-------------------------------;
+        MEMSCR_-1                       ; SET MME.
+
+        ;-------------------------------;
+        MEMSCAR_ZLIT24[3]               ; LOAD ADDRESS OF TB DISABLE REG.
+
+        ;-------------------------------;
+        MEMSCR_ZLIT24[0A]               ; FORCE REPLACEMENT OF GROUP 0.
+
+        ;-------------------------------;
+        TB_BAD PARITY                   ;
+
+=00     ;00-----------------------------;
+        READ,SIZE[LONG],                ; CAUSE TB PARITY ERROR.
+        PC_ZLIT0[1B1],NEXT/MV.CLEAR.MME ; THIS MICRO WORD SHOULD GET TRAPPED
+
+        ;01-----------------------------;
+        MEMSCAR_ZLIT24[0D],             ; LOAD ADDRESS OF TB GROUP PARITY REG.
+        PUSH,NEXT/MV.GET.CLEAR.MEMSCR   ; READ IT INTO TEMP1 AND CLEAR IT.
+
+        ;10-----------------------------;
+        TB_R[ZERO]                      ; CLEAR THE ERROR IN THE TB.
+=
+        ;-------------------------------; TB GROUP ERROR REGISTER
+        VA_M[TEMP1].XOR.ZLIT24[05],     ; SHOULD SAY TAG AND DATA ERROR GROUP 0.
+        WX.EQ.0?                        ;
+
+=00     ;00-----------------------------;
+        PC_ZLIT0[1B2],NEXT/MV.CLEAR.MME ; BAD TB GROUP PARITY ERROR REGISTER.
+
+        ;01-----------------------------; LOAD ADDRESS OF MACHINE CHECK
+        MEMSCAR_ZLIT24[8],              ; ERROR SUMMARY REGISTER.
+        PUSH,NEXT/MV.GET.CLEAR.MEMSCR   ; READ IT INTO TEMP1 AND CLEAR IT.
+
+        ;10-----------------------------; MACHINE CHECK ERROR SUMMARY REGISTER
+        VA_M[TEMP1].XOR.ZLIT24[04],     ; SHOULD SAY TB ERROR
+        WX.EQ.0?                        ;
+=
+=0      ;0------------------------------;
+        PC_ZLIT0[1B4],NEXT/MV.CLEAR.MME ; BAD MACHINE CHECK ERROR SUMMARY REG.
+.TOC "  MICRO VERIFY                    :       TB GROUP 1 PARITY TEST"
+
+MV.TB.GRP1.PARITY:
+        ;1------------------------------;
+        MEMSCAR_ZLIT24[3]               ; LOAD ADDRESS OF TB DISABLE REG.
+
+        ;-------------------------------;
+        MEMSCR_ZLIT24[0D]               ; FORCE REPLACEMENT OF GROUP 1.
+
+        ;-------------------------------;
+        TB_BAD PARITY                   ;
+
+=00     ;00-----------------------------;
+        READ,SIZE[LONG],                ; CAUSE TB PARITY ERROR.
+        PC_ZLIT0[1B7],NEXT/MV.CLEAR.MME ; THIS MICRO WORD SHOULD GET TRAPPED.
+
+        ;01-----------------------------;
+        MEMSCAR_ZLIT24[0D],             ; LOAD ADDRESS OF TB GROUP PARITY REG.
+        PUSH,NEXT/MV.GET.CLEAR.MEMSCR   ; READ IT INTO TEMP1 AND CLEAR IT.
+
+        ;10-----------------------------;
+        TB_R[ZERO]                      ; CLEAR ERROR IN TB.
+=
+        ;-------------------------------; TB GROUP ERROR REGISTER
+        VA_M[TEMP1].XOR.ZLIT24[0A],     ; SHOULD SAY TAG AND DATA ERROR GROUP 1.
+        WX.EQ.0?                        ;
+
+=00     ;00-----------------------------;
+        PC_ZLIT0[1B8],NEXT/MV.CLEAR.MME ; BAD TB GROUP PARITY REGISTER.
+
+        ;01-----------------------------; LOAD ADDRESS OF MACHINE CHECK
+        MEMSCAR_ZLIT24[8],              ; ERROR SUMMARY REGISTER.
+        PUSH,NEXT/MV.GET.CLEAR.MEMSCR   ; READ IT INTO TEMP1 AND CLEAR IT.
+
+        ;10-----------------------------; MACHINE CHECK ERROR SUMMARY REGISTER
+        VA_M[TEMP1].XOR.ZLIT24[04],     ; SHOULD SAY TB ERROR.
+        WX.EQ.0?                        ;
+=
+=0      ;0------------------------------;
+        PC_ZLIT0[1BB],NEXT/MV.CLEAR.MME ; BAD MACHINE CHECK ERROR SUMMARY REG.
+
+        ;-------------------------------;
+        MEMSCAR_ZLIT24[0]               ; LOAD ADDRESS OF MME
+
+        ;-------------------------------;
+        MEMSCR_0,NEXT/MV.CS.PARITY      ; CLEAR MME, END 0F TB TFST.
+MV.CLEAR.MME:
+        ;-------------------------------;
+        MEMSCAR_ZLIT24[0]               ; LOAD ADDRESS OF MME
+
+        ;-------------------------------;
+        MEMSCR_0,NEXT/MV.ERROR          ;
+
+MV.GET.CLEAR.MEMSCR:
+        ;-------------------------------;
+        M[TEMP1]_MEMSCR                 ; SAVE MEMORY STATUS REGISTER.
+
+        ;-------------------------------;
+        M[TEMP1]_MB.AND.ZLIT24[0F]      ; CLEAR UNDEFINED BITS.
+
+        ;-------------------------------;
+        MEMSCR_0,RETURN [+1]            ; CLEAR MEMORY STATUS REGISTER.
+
+
+
+.TOC "  MICRO VERIFY                    :       CONTROL STORE PARITY TEST"
+
+17FD:   ;FORCE FOR DIAGNOSTICS..........;
+MV.CS.PARITY:
+        ;0------------------------------; *******BAD PARITY*************
+        PC_ZLIT0[1D1],                  ;
+        PAR1/1,PAR2/0,                  ; FORCE PARITY
+        NEXT/MV.ERROR                   ; THIS WORD SHOULD GET MICRO TRAPPED
+
+17FE:   ;1------------------------------;
+        VA_M[ERRCOD].XOR.ZLIT0[1],      ; CHECK FOR CONTROL STORE PARITY ERROR
+        WX.EQ.0?                        ;
+
+=0      ;0------------------------------;
+        PC_ZLIT0[1D2],NEXT/MV.ERROR     ; NOT CONTROL STORE PARITY ERROR.
+.TOC "  MICRO VERIFY                    : CACHE TEST"
+
+;***********************************************************************
+;
+;       Resources       LONLIT          Constant 7FC (highest cache address).
+;                       TEMP1           Temp for generating cache addresses.
+;                       Q               Temp to generate test patterns.
+;                       MDR             Contents of tested cache location.
+;                       STEPC           Used to loop setting 1 bit at a time.
+;
+;       Output          PC              Error code if error exit.
+;
+;       This section does a "stuck at" and address test of the cache by
+;       clearing the entire cache, then filling the entire cache 1 bit
+;       at a time, checking each word for zero before writing it and checking
+;       after setting each bit.
+;***********************************************************************
+
+MV.CACHE.TEST:
+        ;1------------------------------;
+        LONLIT_[0FFC]                   ; LOAD ADDRESS OF HIGHEST CACHE LOCATION
+
+        ;-------------------------------;
+        VA_M[TEMP1]_R[LONLIT]           ; L0AD VA FOR CLEARING CACHE.
+=00
+=01
+MV.CLEAR.CACHE:
+        ;01-----------------------------;
+        WRITE,R[ZERO],SIZE[LONG]        ; CLEAR CACHE
+        PUSH,NEXT/MV.STALL.FOR.CACHE    ;
+
+MV.CLEAR.CACHE.LOOP:
+        ;10-----------------------------;
+        VA_M[TEMP1]_MB-ZLIT0[4],        ; DECREMENT VA TO
+        SIGND CMP?,SIZE[LONG],          ;
+        NEXT/MV.CLEAR.CACHE             ; CLEAR THE CACHE IN REVERSE ORDER
+
+        ;11-----------------------------;
+        VA_M[TEMP1]_R[LONLIT]           ; L0AD ADDRESS OF HIGHEST CACHE LOCATION
+=01
+MV.FILL.CACHE:
+        ;01-----------------------------;
+        READ,SIZE[LONG],Q_0,            ; READ TEST LOCATION  CLEAR Q FOR
+        NEXT/MV.CACHE.CHECK.ZERO        ; GENERATING FILL BITS.
+
+        ;11-----------------------------;
+        STEPC_2,NEXT/MV.END             ; LOAD STEPC FOR CALL TO CN.TYPE.CHAR
+MV.CACHE.CHECK.ZERO:
+        ;-------------------------------;
+        WB_M[MDR],                      ; LOCATION SHOULD BE ZERO.
+        WX.EQ.0?                        ;
+
+=00     ;00-----------------------------;
+        PC_ZLIT0[1E1],NEXT/MV.ERROR     ;
+
+        ;01-----------------------------;
+        WRITE Q_(Q.SL.1).OR.1,          ; FILL LOCATION 1 BIT AT A TIME.
+        SIZE[LONG],                     ;
+        PUSH,NEXT/MV.STALL.FOR.CACHE    ;
+
+MV.READ.CACHE:
+        ;10-----------------------------;
+        READ,SIZE[LONG],                ;
+        NEXT/MV.CACHE.CHECK.FILL        ; READ THE TEST LOCATION.
+
+        ;11-----------------------------;
+        VA_M[TEMP1]_MB-ZLIT0[4],        ; DECREMENT VA TO FILL AND TEST
+        SIGND CMP?,SIZE[LONG],          ;
+        NEXT/MV.FILL.CACHE              ; THE CACHE IN REVERSE ORDER.
+
+MV.CACHE.CHECK.FILL:
+        ;-------------------------------;
+        WB_M[MDR].XOR.Q,WX.EQ.0?        ; CHECK EACH TIME A BIT IS WRITTEN.
+
+=0      ;0------------------------------;
+        PC_ZLIT0[1F2],NEXT/MV.ERROR     ;
+
+        ;1------------------------------;
+        WRITE Q_(Q.SL.1).OR.1,          ; FILL TEST LOCATION 1 BIT AT A TIME.
+        SIZE[LONG]                      ;
+
+        ;-------------------------------;
+        MDR_0,                          ; ALLOW CACHE WRITE TO FINISH
+        DBZ STEPC?,NEXT/MV.READ.CACHE   ; LOOP UNTIL ALL 32 BITS ARE SET.
+MV.STALL.FOR.CACHE:
+        ;-------------------------------;
+        MDR_0,RETURN [+1]               ;
+3EF:
+MV.ERROR:
+        ;*********FORCE ADDRESS*********; GENERATE AN OFFSET TO ADD TO THE ERROR
+        M[TEMP1]_ZLIT0[80],STEPC_2      ; CODE TO MAKE A PRINTABLE CHARACTER.
+
+=00     ;00-----------------------------;
+        R[TEMP5].SIZ_(RB+M[PC].ASR.3).SR.1, ;
+        DEC STEPC,                      ; STEPC MUST BE 1.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;01-----------------------------;
+        MEMSCAR_ZLIT24[0E],             ; LOAD ADDRESS OF CMI DISABLE REGISTER.
+        PUSH,NEXT/MV.CLEANUP            ;
+
+        ;10-----------------------------;
+        M[FPDOFFSET]_ZLIT0[0FF],        ; SET ERROR CODE FOR CONSOLE HALT.
+        NEXT/MS.HALT.MICRO              ;
+=
+=0
+MV.END:
+        ;0------------------------------;
+        M[TEMP5]_ZLIT0[25],DEC STEPC,   ; TYPE % TO INDICATE SUCCESS.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;1------------------------------;
+        MEMSCAR_ZLIT24[0E]              ; LOAD ADDRESS OF CMI DISABLE REGISTER.
+0BFE:
+MV.CLEANUP:
+        ;*********FORCE ADDRESS*********;
+        MEMSCR_0                        ; ENABLE THE CMI.
+
+=00     ;00-----------------------------;
+        M[TEMP5]_ZLIT0[0D],             ; TYPE <CR><LF>.
+        PUSH,NEXT/CN.TYPE.CHAR          ;
+
+        ;01-----------------------------;
+        PUSH,NEXT/IN.CLR.CACHE.ROUT     ; CLEAR THE CACHE.
+
+MV.SET.CRAR:
+        ;10-----------------------------;
+        CRAR_ZLIT16[0C0],               ; LOAD ADDRESS FOR SETTING HALT.
+        CLEAR FLAG3,RETURN [+1]         ; FND OF TEST, RETURN TO CALLER.
+=
